@@ -259,9 +259,15 @@ async function generate(label) {
       }
       predictedStrokes = JSON.stringify(strokes);
       prediction.hidden = false;
-      prediction.textContent = 'CNN prediction: ' + classNames[result.label] + ' · '
-        + Math.round(100*result.score) + '% model score'
-        + (result.score < .65 ? ' · low score' : '');
+      const predictions = result.scores
+        .filter(({score}) => score > .15)
+        .sort((a,b) => b.score-a.score)
+        .slice(0,3);
+      prediction.textContent = 'CNN prediction' + (predictions.length > 1 ? 's' : '') + ': '
+        + predictions.map(({label,score}) =>
+          classNames[label] + ' ' + Math.round(100*score) + '%'
+        ).join(' · ')
+        + (result.score < .65 ? ' · low confidence' : '');
       kind = result.label === 'stickman' ? 'tubes' : result.label;
     } catch (error) {
       if (request === generation) status.textContent = error.message;
