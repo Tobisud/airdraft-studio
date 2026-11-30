@@ -5,7 +5,7 @@ import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import {createDrawing, clamp} from './drawing.js';
 import {buildClayFigure, recognizeFigure} from './clay-figure.js';
 import {fitTemplate, TEMPLATE_KINDS} from './template-fit.js';
-import {classifySketch} from './sketch-classifier.js';
+import {classifySketch, LABELS as CLASSIFIER_LABELS} from './sketch-classifier.js';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('sketch');
@@ -66,6 +66,12 @@ function templateExample(kind, aspect) {
     loop(.5, .35, .2, .17, {wobble: .07, bumps: 7, n: 60}),
     line(.5, .35, [[-.04, .16], [-.045, .3], [-.055, .45]]),
     line(.5, .35, [[.04, .16], [.045, .3], [.055, .45]])
+  ];
+  if (kind === 'sailboat') return [
+    line(.5, .68, [[-.25, 0], [.25, 0], [.17, .1], [-.16, .1], [-.25, 0]]),
+    line(.5, .68, [[0, 0], [0, -.42]]),
+    line(.5, .68, [[.02, -.05], [.02, -.4], [.2, -.06], [.02, -.05]]),
+    line(.5, .68, [[-.02, -.08], [-.02, -.33], [-.15, -.09], [-.02, -.08]])
   ];
   if (kind === 'flower') return [
     loop(.5, .27, .035, .035),
@@ -344,7 +350,9 @@ function showModel(next, label, frontView) {
 
 function loadExample() {
   const aspect = canvas.clientWidth / canvas.clientHeight;
-  const kinds = ['tubes','house',...TEMPLATE_KINDS];
+  // Auto detect only cycles through classes the classifier knows (a new class joins once it is retrained).
+  const kinds = ['tubes','house',...TEMPLATE_KINDS]
+    .filter(kind => CLASSIFIER_LABELS.includes(kind === 'tubes' ? 'stickman' : kind));
   const kind = mode.value === 'auto' ? kinds[nextExample++ % kinds.length] : mode.value;
   const sketch = TEMPLATE_KINDS.includes(kind)
     ? templateExample(kind, Math.max(.5, aspect))
@@ -376,7 +384,8 @@ const modeHints = {
   fish: 'Draw a side view: a closed body and a tail on one side. The tail side sets which way the fish faces.',
   bird: 'Draw a flying bird from the front, like an "M", with one stroke per wing. The bends set the wing angles.',
   tree: 'Draw a closed crown on top and a trunk below. Their sizes set the tree.',
-  flower: 'Draw a stem, a bloom with 3 to 8 petals, and up to two leaves. The petal count and stem height set the flower.'
+  flower: 'Draw a stem, a bloom with 3 to 8 petals, and up to two leaves. The petal count and stem height set the flower.',
+  sailboat: 'Draw a sailboat from the side: a hull, a mast, and one or two triangle sails. The sail sizes and mast position set the boat.'
 };
 mode.addEventListener('change', () => {
   generation++;

@@ -1,7 +1,7 @@
-# Fish, bird, tree and flower templates
+# Fish, bird, tree, flower and sail boat templates
 
-Four GLB templates for the classes that don't have a 3D model yet. We made them ourselves in code
-(`build_models.py`), so there's no license to credit. Each file passes the Khronos glTF validator with
+GLB templates for the template classes. We made them ourselves in code
+(`scripts/build_models.py`), so there's no license to credit. Each file passes the Khronos glTF validator with
 0 errors and loads in three.js 0.169 (the version the app uses).
 
 `preview.png` shows each model from the front and at an angle. `pose_test.png` shows parts being moved the way the app would move them.
@@ -79,8 +79,23 @@ Crown = the top stroke(s), usually a closed or cloud-like loop. Trunk = the stro
 | `Petal_1` … `Petal_8` | children of `Head`, origin at the bloom center, each points along its angle | 8 petals, 45° apart | show N petals (count the petal loops, 3–8): `Petal_i.visible = i <= N`, `Petal_i.rotation.z = Math.PI / 2 + (i - 1) * 2 * Math.PI / N` |
 | `LeafL`, `LeafR` | where each joins the stem (y = 0.75 and 1.2) | | show only if the sketch has leaves; `position.y = leafHeight` |
 
+## Sail boat (`sailboat.glb`): side view, bow toward +X
+
+| Part | Origin (joint) | Rest size | Fit from the sketch |
+|---|---|---|---|
+| `Hull` | deck center (0, 0, 0); deck at y = 0 | 3.51 long, 0.75 tall | `scale.set(sx, sy, (sx+sy)/2)` with `sx = hullLength / 3.51`, `sy = hullHeight / 0.75`; `position.x = -0.095 * sx` centers it (hull = widest closed stroke in the lower part) |
+| `Mast` | its foot on the deck | 2.76 tall | `position.x` = drawn mast x minus hull center; `scale.y = mastHeight / 2.76` (mast = most upright stroke above the deck; if there is none, the biggest sail's straight vertical side) |
+| `SailFront` | child of `Mast`, origin at the mast foot | reaches 1.44 forward, 2.24 tall, bottom at 0.25 | sails drawn on the +X side of the mast; divide by the mast's scale because the sail inherits it |
+| `SailBack` | child of `Mast` | reaches 1.15 back, 1.79 tall, bottom at 0.3 | sails drawn on the −X side |
+
+Strokes below the hull are treated as water and ignored. A side with no drawn sail has its sail removed
+(not hidden, so OBJ export stays correct). A hull with nothing above it becomes a rowboat (hull only).
+
 ## Where the numbers come from
 
 `build_models.py` builds each part from smooth blended shapes (the same "clay" idea as `clay-figure.js`)
-and meshes it with marching cubes. Change a shape there and run `python build_models.py` to rebuild all four files.
+and meshes it with marching cubes. Change a shape there and run `python scripts/build_models.py` to rebuild all the files
+(or name some: `python scripts/build_models.py sailboat`). Files are written next to the script; copy them to `dist/assets/`.
+The fish, bird, tree and flower in `dist/assets` are lighter copies of its output (about 1/5 of the triangles, made with
+mesh simplification); the sail boat comes out light already.
 It needs `numpy`, `scikit-image`, `trimesh`, `scipy` and `fast-simplification`.
