@@ -150,7 +150,11 @@ export function predictRaster(image, model) {
   const raw = logits.map(value => Math.exp(value-max));
   const sum = raw.reduce((a,b) => a+b,0);
   const best = logits.indexOf(max);
-  return {label:LABELS[best],score:raw[best]/sum,logits};
+  const scores = raw.map((value,i) => ({
+    label:LABELS[i],
+    score:value/sum
+  }));
+  return {label:LABELS[best],score:raw[best]/sum,logits,scores};
 }
 
 export async function classifySketch(strokes, width, height) {
