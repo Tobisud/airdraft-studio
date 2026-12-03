@@ -1,5 +1,8 @@
 # AirDraft sketch classification
 
+The browser uses the [eight-class Small CNN](#eight-class-sailboat-run). The
+following tables document the original six-class comparison.
+
 | Classifier | Correct on test | Test accuracy | Macro F1 |
 |---|---:|---:|---:|
 | Small CNN trained from scratch | 59/60 | 98.33% | 0.9833 |
@@ -80,3 +83,45 @@ python train_mobilenet.py "airdraft-reviewed-2026-11-27 (2).json" "airdraft-revi
 ```
 
 `train_mobilenet.py` reads the split manifest. It downloads the [Torchvision ImageNet weights](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.mobilenet_v3_small.html) on its first run if they are missing from the local cache. The [trained checkpoint](mobilenet-results/mobilenet-v3-small.pt) includes the frozen backbone and trained head. Load it with `make_backbone(pretrained=False)` to use the saved weights offline.
+
+## Eight-class sailboat run
+
+This run combines the 231 sketches from the seven-class car experiment with
+20 labeled sailboat sketches collected by a teammate. The existing sketches
+retain their train, validation, and test assignments. For sailboat, a seeded
+split assigned 12 mouse sketches to training and 3 to validation. All 5
+camera sketches were held out for testing. The sailboat sketches came from
+one drawer and one session.
+
+| Split | All sketches | Sailboats |
+|---|---:|---:|
+| Training | 140 (55.8%) | 12 |
+| Validation | 36 (14.3%) | 3 |
+| Test | 75 (29.9%) | 5 |
+
+| Model | All test sketches | Original seven classes | Sailboat recall | Macro F1 |
+|---|---:|---:|---:|---:|
+| Small CNN | 69/75 (92.0%) | 64/70 (91.4%) | 5/5 | 0.9181 |
+| HOG + linear SVM | 70/75 (93.3%) | 65/70 (92.9%) | 5/5 | 0.9382 |
+
+The CNN trained from scratch on CPU with the optimizer and augmentation above.
+It selected epoch 37 by validation loss. The previous seven-class CNN
+scored 65/70 on the same original-class test sketches. The eight-class CNN
+correctly identified all five camera sailboats, with zero false sailboat
+predictions on the rest of the test set. Most errors were houses classified
+as cars, birds, or trees. The five sailboat test sketches measure a change
+in drawing input for one person. Performance across different drawers is
+still unmeasured.
+
+See the [metrics](results-sailboat/metrics.json), [confusion matrix](results-sailboat/confusion-matrix.png),
+[training curves and gradient norms](results-sailboat/training-curves.png), and
+[trained CNN checkpoint](results-sailboat/sketch-cnn.pt). The original
+sailboat drawing export is held by the project team. Use a local copy and
+run the following from `training/` after installing the same dependencies.
+
+```sh
+python train.py Sketches_count_91.json airdraft-sketches-2026-12-03.json \
+  airdraft-sketches-no-birds.json airdraft-sketches-2026-12-03-test.json \
+  /path/to/SailBoat_Sketches_20.json --split results-sailboat/split.csv \
+  --out reproduced-sailboat
+```
