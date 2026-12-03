@@ -1,0 +1,334 @@
+{
+  "total": 231,
+  "duplicate_ids_removed": 0,
+  "labels": [
+    "stickman",
+    "house",
+    "fish",
+    "bird",
+    "tree",
+    "flower",
+    "car"
+  ],
+  "split": {
+    "train": {
+      "count": 128,
+      "percent": 55.411,
+      "labels": {
+        "tree": 20,
+        "stickman": 20,
+        "car": 16,
+        "house": 20,
+        "bird": 12,
+        "flower": 20,
+        "fish": 20
+      },
+      "sources": {
+        "mouse": 82,
+        "camera": 43,
+        "camera+mouse": 3
+      }
+    },
+    "validation": {
+      "count": 33,
+      "percent": 14.286,
+      "labels": {
+        "tree": 6,
+        "house": 5,
+        "fish": 5,
+        "flower": 5,
+        "stickman": 5,
+        "bird": 3,
+        "car": 4
+      },
+      "sources": {
+        "camera": 12,
+        "mouse": 20,
+        "camera+mouse": 1
+      }
+    },
+    "test": {
+      "count": 70,
+      "percent": 30.303,
+      "labels": {
+        "stickman": 10,
+        "house": 10,
+        "car": 10,
+        "fish": 10,
+        "bird": 10,
+        "tree": 10,
+        "flower": 10
+      },
+      "sources": {
+        "mouse": 63,
+        "camera": 6,
+        "camera+mouse": 1
+      }
+    }
+  },
+  "grouping": "session",
+  "test_group": "b30f5ea1-6569-45d7-a9bd-d215aa77c578",
+  "seed": 42,
+  "cnn": {
+    "parameters": 24151,
+    "epochs_run": 46,
+    "best_epoch": 31,
+    "best_validation_loss": 0.07245897428330147,
+    "best_validation_accuracy": 0.9696969696969697,
+    "test": {
+      "accuracy": 0.9285714285714286,
+      "macro_f1": 0.9261546723952738,
+      "per_class": {
+        "stickman": {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1-score": 0.9473684210526315,
+          "support": 10.0
+        },
+        "house": {
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1-score": 0.75,
+          "support": 10.0
+        },
+        "fish": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 10.0
+        },
+        "bird": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "tree": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 10.0
+        },
+        "flower": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 10.0
+        },
+        "car": {
+          "precision": 0.7142857142857143,
+          "recall": 1.0,
+          "f1-score": 0.8333333333333334,
+          "support": 10.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9461966604823748,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9261546723952738,
+          "support": 70.0
+        },
+        "weighted avg": {
+          "precision": 0.9461966604823747,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9261546723952739,
+          "support": 70.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          9,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          10
+        ]
+      ],
+      "loss": 0.24492192805877755
+    }
+  },
+  "hog_svm": {
+    "test": {
+      "accuracy": 0.9285714285714286,
+      "macro_f1": 0.9294068504594819,
+      "per_class": {
+        "stickman": {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1-score": 0.9473684210526315,
+          "support": 10.0
+        },
+        "house": {
+          "precision": 0.875,
+          "recall": 0.7,
+          "f1-score": 0.7777777777777778,
+          "support": 10.0
+        },
+        "fish": {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1-score": 0.9473684210526315,
+          "support": 10.0
+        },
+        "bird": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 10.0
+        },
+        "tree": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 10.0
+        },
+        "flower": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 10.0
+        },
+        "car": {
+          "precision": 0.7142857142857143,
+          "recall": 1.0,
+          "f1-score": 0.8333333333333334,
+          "support": 10.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9413265306122449,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9294068504594819,
+          "support": 70.0
+        },
+        "weighted avg": {
+          "precision": 0.9413265306122448,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.929406850459482,
+          "support": 70.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          9,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          9,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          10
+        ]
+      ]
+    }
+  }
+}

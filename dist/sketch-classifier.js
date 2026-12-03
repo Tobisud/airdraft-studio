@@ -161,15 +161,11 @@ export function predictRaster(image, model) {
   const raw = logits.map(value => Math.exp(value-max));
   const sum = raw.reduce((a,b) => a+b,0);
   const best = logits.indexOf(max);
-<<<<<<< HEAD
-  return {label:LABELS[best],score:raw[best]/sum,logits};
-=======
   const scores = raw.map((value,i) => ({
     label:model.labels[i],
     score:value/sum
   }));
   return {label:model.labels[best],score:raw[best]/sum,logits,scores};
->>>>>>> 2a85044 (added car)
 }
 
 export async function classifySketch(strokes, width, height) {
