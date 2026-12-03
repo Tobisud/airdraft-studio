@@ -13,7 +13,7 @@ from PIL import Image, ImageTk
 
 from models import build_model
 
-LABELS = ("stickman", "house", "fish", "bird", "tree", "flower")
+LABELS = ("stickman", "house", "fish", "bird", "tree", "flower", "car")
 FORMAT = "airdraft-sketches-v1"
 INK = "#cbbaff"
 BACKGROUND = "#191827"

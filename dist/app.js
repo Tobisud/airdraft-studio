@@ -13,7 +13,7 @@ const viewer = byId('viewer');
 const mode = byId('mode');
 const status = byId('model-status');
 const prediction = byId('prediction');
-const classNames = {stickman:'Stick figure',house:'House',fish:'Fish',bird:'Bird',tree:'Tree',flower:'Flower'};
+const classNames = {stickman:'Stick figure',house:'House',fish:'Fish',bird:'Bird',tree:'Tree',flower:'Flower',car:'Car'};
 let generation = 0;
 let activeKind = null;
 let nextExample = 0;
@@ -76,6 +76,15 @@ function templateExample(kind, aspect) {
     line(.5, .36, [[0, 0], [-.01, .15], [.005, .3], [0, .48]]),
     line(.5, .62, [[0, 0], [-.04, -.04], [-.1, -.05], [-.05, -.005], [0, 0]]),
     line(.5, .52, [[0, 0], [.04, -.04], [.1, -.05], [.05, -.005], [0, 0]])
+  ];
+  if (kind === 'car') return [
+    line(.5, .5, [[-.36, -.12], [-.3, .04], [-.16, .08], [-.06, .2], [.17, .2],
+      [.29, .05], [.36, .02], [.38, -.12], [.3, -.16], [-.3, -.16], [-.36, -.12]]),
+    line(.5, .5, [[-.15, .09], [-.06, .18], [.13, .18], [.23, .05], [-.15, .05], [-.15, .09]]),
+    ...[-.22, .23].map(x => Array.from({length: 25}, (_, i) => {
+      const angle = i / 24 * 2 * Math.PI;
+      return [.5 + x + .07 * Math.cos(angle), .5 - .13 + .07 * Math.sin(angle)];
+    }))
   ];
 }
 
@@ -370,13 +379,14 @@ byId('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 });
 const modeHints = {
-  auto: 'Draw a stick figure, house, fish, bird, tree, or flower. Auto detect uses the trained small CNN to choose a 3D template.',
+  auto: 'Draw a stick figure, house, fish, bird, tree, flower, or car. Auto detect uses the trained small CNN to choose a 3D template.',
   tubes: 'Draw a closed head, a body line, and two arms and legs. Drag the preview to rotate.',
   house: 'Draw a front view with straight walls and a peaked roof. The outline sets the house proportions.',
   fish: 'Draw a side view: a closed body and a tail on one side. The tail side sets which way the fish faces.',
   bird: 'Draw a flying bird from the front, like an "M", with one stroke per wing. The bends set the wing angles.',
   tree: 'Draw a closed crown on top and a trunk below. Their sizes set the tree.',
-  flower: 'Draw a stem, a bloom with 3 to 8 petals, and up to two leaves. The petal count and stem height set the flower.'
+  flower: 'Draw a stem, a bloom with 3 to 8 petals, and up to two leaves. The petal count and stem height set the flower.',
+  car: 'Draw a side view of a car, including its body, roof, and wheels. The template is fitted to the sketch.'
 };
 mode.addEventListener('change', () => {
   generation++;

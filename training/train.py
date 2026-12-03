@@ -43,7 +43,7 @@ def make_split(samples, labels, seed, participants=None):
         camera_only = all(source(samples[i]) == "camera" for i in indices)
         eligible.append((not camera_only, abs(len(indices)/len(samples)-.30), group, development, indices))
     if not eligible:
-        raise ValueError("A held-out group and the remaining development set must both contain all six labels.")
+        raise ValueError("A held-out group and the remaining development set must both contain all labels.")
     _, _, group, development, test = min(eligible)
     train, validation = train_test_split(development, test_size=.20, random_state=seed,
                                          stratify=labels[development])
@@ -147,7 +147,7 @@ def run(args):
     samples, duplicates = load_samples(args.inputs)
     labels = np.array([LABELS.index(sample["label"]) for sample in samples])
     if set(labels) != set(range(len(LABELS))):
-        raise ValueError("The reviewed exports must contain all six classes.")
+        raise ValueError("The reviewed exports must contain all configured classes.")
     participants = None
     if args.participants:
         participants = json.loads(args.participants.read_text())
