@@ -5,8 +5,10 @@ import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import {createDrawing, clamp} from './drawing.js';
 import {buildClayFigure, recognizeFigure} from './clay-figure.js';
 import {fitTemplate, TEMPLATE_KINDS} from './template-fit.js';
-import {classifySketch} from './sketch-classifier.js';
+import {classifySketch, LABELS as CLASSIFIER_LABELS} from './sketch-classifier.js';
 
+const autoExampleKinds = ['tubes','house',...TEMPLATE_KINDS]
+  .filter(kind => CLASSIFIER_LABELS.includes(kind === 'tubes' ? 'stickman' : kind));
 const byId = id => document.getElementById(id);
 const canvas = byId('sketch');
 const viewer = byId('viewer');
@@ -66,6 +68,12 @@ function templateExample(kind, aspect) {
     loop(.5, .35, .2, .17, {wobble: .07, bumps: 7, n: 60}),
     line(.5, .35, [[-.04, .16], [-.045, .3], [-.055, .45]]),
     line(.5, .35, [[.04, .16], [.045, .3], [.055, .45]])
+  ];
+  if (kind === 'sailboat') return [
+    line(.5, .68, [[-.25, 0], [.25, 0], [.17, .1], [-.16, .1], [-.25, 0]]),
+    line(.5, .68, [[0, 0], [0, -.42]]),
+    line(.5, .68, [[.02, -.05], [.02, -.4], [.2, -.06], [.02, -.05]]),
+    line(.5, .68, [[-.02, -.08], [-.02, -.33], [-.15, -.09], [-.02, -.08]])
   ];
   if (kind === 'flower') return [
     loop(.5, .27, .035, .035),
@@ -226,8 +234,12 @@ function loadTemplate(kind) {
 function renderTemplate(kind, paths) {
   lastTemplatePaths = paths;
   const show = template => {
-    const {model: fitted, label} = fitTemplate(kind, template, paths, clay);
-    showModel(fitted, label, true);
+    try {
+      const {model: fitted, label} = fitTemplate(kind, template, paths, clay);
+      showModel(fitted, label, true);
+    } catch (error) {
+      status.textContent = error.message;
+    }
   };
   if (templates[kind]) {
     show(templates[kind]);
@@ -360,8 +372,9 @@ function loadExample(kind) {
   generate('Example model');
 }
 byId('sample').addEventListener('click', () => {
-  const kinds = ['tubes','house',...TEMPLATE_KINDS];
-  loadExample(mode.value === 'auto' ? kinds[nextExample++ % kinds.length] : mode.value);
+  loadExample(mode.value === 'auto'
+    ? autoExampleKinds[nextExample++ % autoExampleKinds.length]
+    : mode.value);
 });
 byId('undo').addEventListener('click', () => drawing.undo());
 byId('clear').addEventListener('click', () => drawing.replace([]));
@@ -384,7 +397,8 @@ const modeHints = {
   bird: 'Draw a flying bird from the front, like an "M", with one stroke per wing. The bends set the wing angles.',
   tree: 'Draw a closed crown on top and a trunk below. Their sizes set the tree.',
   flower: 'Draw a stem, a bloom with 3 to 8 petals, and up to two leaves. The petal count and stem height set the flower.',
-  car: 'Draw a side view of a car, including its body, roof, and wheels. The template is fitted to the sketch.'
+  car: 'Draw a side view of a car, including its body, roof, and wheels. The template is fitted to the sketch.',
+  sailboat: 'Draw a sailboat from the side: a hull, a mast, and one or two triangle sails. The sail sizes and mast position set the boat.'
 };
 mode.addEventListener('change', () => {
   generation++;

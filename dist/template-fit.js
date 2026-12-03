@@ -321,7 +321,127 @@ function fitCar(model, paths) {
   return 'Car · fitted to sketch';
 }
 
-const FITTERS = {fish: fitFish, bird: fitBird, tree: fitTree, flower: fitFlower, car: fitCar};
+// Where a stroke runs straight up and down the longest (a mast drawn as part of a sail stroke):
+// split the stroke's width into narrow columns and pick the column whose points cover the most height.
+function verticalEdgeX(stroke) {
+  const box = boxOf(stroke);
+  const width = Math.max(sizeOf(box).x, 1e-6);
+  const columns = 20;
+  let best = null;
+  for (let c = 0; c < columns; c++) {
+    const low = box.min.x + (c / columns) * width;
+    const inside = stroke.filter(p => p.x >= low && p.x <= low + width / columns);
+    if (inside.length < 2) continue;
+    const span = sizeOf(boxOf(inside)).y;
+    if (!best || span > best.span) best = {span, x: inside.reduce((sum, p) => sum + p.x, 0) / inside.length};
+  }
+  return best ? best.x : box.max.x;
+}
+
+function pointsPastMast(paths, mastX, clearance, sign) {
+  const boundary = mastX + sign * clearance;
+  const points = [];
+  for (const path of paths) {
+    for (let i = 0; i < path.length; i++) {
+      const point = path[i];
+      const distance = sign * (point.x - boundary);
+      if (distance >= 0) points.push(point);
+      if (i === 0) continue;
+      const previous = path[i - 1];
+      const previousDistance = sign * (previous.x - boundary);
+      if ((distance < 0 && previousDistance > 0) || (distance > 0 && previousDistance < 0)) {
+        points.push(previous.clone().lerp(point, previousDistance / (previousDistance - distance)));
+      }
+    }
+  }
+  return points;
+}
+
+function fitSailboat(model, sketch) {
+  // Drop accidental marks: open strokes shorter than a fifth of the drawing's size. (Compared with the drawing,
+  // not the longest stroke: a long hull outline would otherwise make a real sail edge look like a stray mark.)
+  const drawing = sizeOf(boxOf(sketch.flat()));
+  const kept = sketch.filter(path => isClosed(path) || strokeLength(path) >= 0.2 * Math.max(drawing.x, drawing.y));
+  const paths = kept.length ? kept : sketch;
+  const whole = boxOf(paths.flat());
+  const height = sizeOf(whole).y;
+  const widest = list => [...list].sort((a, b) => sizeOf(boxOf(b)).x - sizeOf(boxOf(a)).x)[0];
+  // Hull: the widest closed stroke in the lower part of the drawing (otherwise the widest stroke there).
+  const lower = paths.filter(path => centerOf(boxOf(path)).y < whole.min.y + 0.55 * height);
+  const hullStroke = widest(lower.filter(isClosed)) ?? widest(lower) ?? widest(paths);
+  const hull = boxOf(hullStroke);
+  const hullSize = sizeOf(hull);
+  if (hullSize.x <= 1e-6) throw new Error('Draw a hull with some width first.');
+  const hullHeight = Math.max(hullSize.y, 0.12 * hullSize.x);
+  const deck = hull.max.y;
+  // Only strokes above the deck can be the mast or sails. Strokes below the hull
+  // (for example, drawn water) are ignored; no water is added to the 3D model.
+  const above = paths.filter(path => path !== hullStroke && centerOf(boxOf(path)).y > deck - 0.05 * height);
+  const upright = path => { const size = sizeOf(boxOf(path)); return size.y - 3 * size.x; };
+  const mast = above.filter(path => upright(path) > 0 && sizeOf(boxOf(path)).y > 0.2 * height)
+    .sort((a, b) => upright(b) - upright(a))[0];
+  // Flat lines count too (for example the bottom edge of a flag-shaped sail drawn as its own stroke).
+  const sails = above.filter(path => path !== mast && Math.max(...sizeOf(boxOf(path)).toArray()) > 0.08 * height);
+  let mastX;
+  let mastTop;
+  if (mast) {
+    mastX = centerOf(boxOf(mast)).x;
+    mastTop = boxOf(mast).max.y;
+  } else if (sails.length) {
+    // No separate mast: the biggest sail's straight vertical side stands in for it.
+    const main = [...sails].sort((a, b) => area(b) - area(a))[0];
+    mastX = verticalEdgeX(main);
+    mastTop = Math.max(...sails.map(sail => boxOf(sail).max.y));
+  }
+  const hullX = centerOf(hull).x;
+
+  const sx = hullSize.x / 3.51;
+  const sy = hullHeight / 0.75;
+  const get = name => model.getObjectByName(name);
+  get('Hull').scale.set(sx, sy, (sx + sy) / 2);
+  get('Hull').position.x = -0.095 * sx; // puts the hull's middle at x = 0
+  const mastNode = get('Mast');
+  if (mastX === undefined) {
+    mastNode.removeFromParent(); // a rowboat: hull only
+    return 'Sailboat · hull only (draw a mast and sails)';
+  }
+  const thickness = clamp((sx + sy) / 2, 0.6, 1.6);
+  const mastHeight = Math.max(mastTop - deck, 0.2 * height);
+  mastNode.position.set(clamp(mastX - hullX, -0.45 * hullSize.x, 0.45 * hullSize.x), 0, 0);
+  mastNode.scale.set(thickness, mastHeight / 2.76, thickness);
+  // Sails are children of the mast: undo the mast's scale, then size each sail like the drawing.
+  // width = distance from the mast to the sail's tip in the template.
+  const rest = {SailFront: {width: 1.44, height: 2.24, bottom: 0.25}, SailBack: {width: 1.15, height: 1.79, bottom: 0.3}};
+  let count = 0;
+  for (const [name, sign] of [['SailFront', 1], ['SailBack', -1]]) {
+    const node = get(name);
+    const side = sails.filter(sail => sign * (centerOf(boxOf(sail)).x - mastX) > 0);
+    // Clip the sail edges at the mast even if the sketch only stores their endpoints.
+    const points = pointsPastMast(side, mastX, 0.03 * height, sign);
+    if (points.length < 2) {
+      node.removeFromParent();
+      continue;
+    }
+    const box = boxOf(points);
+    const width = Math.max(sign > 0 ? box.max.x - mastX : mastX - box.min.x, 0.05 * height);
+    const sailHeight = Math.max(sizeOf(box).y, 0.05 * height);
+    const sw = width / rest[name].width / mastNode.scale.x;
+    const sh = sailHeight / rest[name].height / mastNode.scale.y;
+    node.scale.set(sw, sh, 1 / thickness);
+    // The template sail is widest at the bottom. If the drawn sail reaches out farther near its top
+    // (a sail hanging like a flag), turn it upside down: a 180° turn, not a mirror, so OBJ export stays correct.
+    const reach = band => Math.max(0, ...points.filter(band).map(p => Math.abs(p.x - mastX)));
+    const flipped = reach(p => p.y > box.max.y - 0.3 * sailHeight) > 1.3 * reach(p => p.y < box.min.y + 0.3 * sailHeight);
+    const bottom = (box.min.y - deck) / mastNode.scale.y;
+    const top = (box.max.y - deck) / mastNode.scale.y;
+    node.rotation.x = flipped ? Math.PI : 0;
+    node.position.y = flipped ? top + sh * rest[name].bottom : bottom - sh * rest[name].bottom;
+    count++;
+  }
+  return `Sailboat · ${count ? `${count} sail${count > 1 ? 's' : ''}` : 'mast only'}`;
+}
+
+const FITTERS = {fish: fitFish, bird: fitBird, tree: fitTree, flower: fitFlower, car: fitCar, sailboat: fitSailboat};
 export const TEMPLATE_KINDS = Object.keys(FITTERS);
 
 export function fitTemplate(kind, template, paths, material) {

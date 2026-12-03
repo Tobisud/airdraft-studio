@@ -4,7 +4,7 @@ A static browser app that turns fingertip drawings into 3D geometry. Serve the `
 
 ## Try it
 
-1. Leave the model type on **Auto detect** and draw one of the six supported objects, or click **Load example**. Selecting an explicit type skips classification.
+1. Use **Auto detect** for stick figures, houses, fish, birds, trees, flowers, and cars. To fit the sailboat template, select **Sailboat** and draw a side view or click **Load example**.
 2. For webcam input, enable the camera, show one hand, and pinch your index finger to your thumb to draw. Release to lift the pen. Mouse and touch work without a camera.
 3. Click **Generate 3D**. In Auto detect mode, a 64×64 classifier predicts the category and displays its model score. Drag to orbit, or export an OBJ.
 
@@ -30,10 +30,10 @@ See [the Python setup guide](python/README.md) for the OpenCV and MediaPipe desk
 
 ## Browser classifier
 
-Auto detect uses the trained AirDraft Small CNN. The browser loads pinned OpenCV.js to rasterize sketches the same way as the Python trainer, then runs inference locally. The displayed score is the CNN's uncalibrated softmax output. Drawings outside the six supported classes can still receive a prediction.
+Auto detect uses the trained AirDraft Small CNN. The browser loads pinned OpenCV.js to rasterize sketches the same way as the Python trainer, then runs inference locally. The displayed score is the CNN's uncalibrated softmax output. Drawings outside the seven supported classes can still receive a prediction.
 
 See the [three-model training report](training/README.md) for the trained checkpoints, Python scripts, held-out test results, and training plots. From the repository root, regenerate the browser weights with PyTorch installed and the command below.
 
 ```sh
-python scripts/export_sketch_cnn.py training/results/sketch-cnn.pt dist/assets/sketch-cnn-v1.bin
+python scripts/export_sketch_cnn.py training/results-car/sketch-cnn.pt dist/assets/sketch-cnn-v1.bin
 ```
