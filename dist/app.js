@@ -78,13 +78,10 @@ function templateExample(kind, aspect) {
     line(.5, .52, [[0, 0], [.04, -.04], [.1, -.05], [.05, -.005], [0, 0]])
   ];
   if (kind === 'car') return [
-    line(.5, .5, [[-.36, -.12], [-.3, .04], [-.16, .08], [-.06, .2], [.17, .2],
-      [.29, .05], [.36, .02], [.38, -.12], [.3, -.16], [-.3, -.16], [-.36, -.12]]),
-    line(.5, .5, [[-.15, .09], [-.06, .18], [.13, .18], [.23, .05], [-.15, .05], [-.15, .09]]),
-    ...[-.22, .23].map(x => Array.from({length: 25}, (_, i) => {
-      const angle = i / 24 * 2 * Math.PI;
-      return [.5 + x + .07 * Math.cos(angle), .5 - .13 + .07 * Math.sin(angle)];
-    }))
+    line(.5, .5, [[-.36, .1], [-.34, 0], [-.2, -.02], [-.1, -.17], [.16, -.17],
+      [.27, -.03], [.35, -.01], [.36, .12], [-.36, .12], [-.36, .1]]),
+    line(.5, .5, [[-.17, -.03], [-.08, -.135], [.13, -.135], [.22, -.03], [-.17, -.03]]),
+    ...[-.23, .23].map(x => loop(.5 + x / aspect, .63, .07, .07))
   ];
 }
 
@@ -351,10 +348,8 @@ function showModel(next, label, frontView) {
   byId('export').disabled = false;
 }
 
-function loadExample() {
+function loadExample(kind) {
   const aspect = canvas.clientWidth / canvas.clientHeight;
-  const kinds = ['tubes','house',...TEMPLATE_KINDS];
-  const kind = mode.value === 'auto' ? kinds[nextExample++ % kinds.length] : mode.value;
   const sketch = TEMPLATE_KINDS.includes(kind)
     ? templateExample(kind, Math.max(.5, aspect))
     : structuredClone(examples[kind]);
@@ -364,7 +359,10 @@ function loadExample() {
   drawing.replace(sketch);
   generate('Example model');
 }
-byId('sample').addEventListener('click', loadExample);
+byId('sample').addEventListener('click', () => {
+  const kinds = ['tubes','house',...TEMPLATE_KINDS];
+  loadExample(mode.value === 'auto' ? kinds[nextExample++ % kinds.length] : mode.value);
+});
 byId('undo').addEventListener('click', () => drawing.undo());
 byId('clear').addEventListener('click', () => drawing.replace([]));
 byId('generate').addEventListener('click', () => generate('Model ready'));
@@ -413,3 +411,4 @@ async function loadDefaultRig() {
   }
 }
 loadDefaultRig();
+if (new URLSearchParams(window.location.search).get('demo') === 'car') loadExample('car');
