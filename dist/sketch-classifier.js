@@ -1,13 +1,19 @@
 // Inference for the trained 64×64 AirDraft CNN. BatchNorm is folded into the exported kernels.
 const SIZE = 64;
 const CHANNELS = [1,16,32,48];
-const LABELS = ['stickman','house','fish','bird','tree','flower'];
+const LABELS = ['stickman','house','fish','bird','tree','flower','car'];
+const CONVOLUTION_FLOATS = CHANNELS.slice(1).reduce((total,channels,i) =>
+  total + channels*CHANNELS[i]*9 + channels,0);
+const CLASS_FLOATS = 48*4*4+1;
 let loading;
 let rasterizer;
 
 export function readWeights(buffer) {
   const view = new DataView(buffer);
-  if (view.byteLength !== 93148 || view.getUint32(0) !== 0x41434e31) {
+  const classCount = (view.byteLength - 4 - CONVOLUTION_FLOATS*4)/(CLASS_FLOATS*4);
+  if (view.byteLength < 4 || !Number.isInteger(classCount)
+      || classCount < LABELS.length-1 || classCount > LABELS.length
+      || view.getUint32(0) !== 0x41434e31) {
     throw new Error('Invalid sketch classifier weights.');
   }
   let cursor = 4;
@@ -19,7 +25,12 @@ export function readWeights(buffer) {
   const layers = CHANNELS.slice(1).map((channels,i) => ({
     weights:take(channels*CHANNELS[i]*9),bias:take(channels)
   }));
-  return {layers, weights:take(6*48*4*4), bias:take(6)};
+  return {
+    layers,
+    weights:take(classCount*48*4*4),
+    bias:take(classCount),
+    labels:LABELS.slice(0,classCount)
+  };
 }
 
 function loadRasterizer() {
@@ -150,7 +161,11 @@ export function predictRaster(image, model) {
   const raw = logits.map(value => Math.exp(value-max));
   const sum = raw.reduce((a,b) => a+b,0);
   const best = logits.indexOf(max);
-  return {label:LABELS[best],score:raw[best]/sum,logits};
+  const scores = raw.map((value,i) => ({
+    label:model.labels[i],
+    score:value/sum
+  }));
+  return {label:model.labels[best],score:raw[best]/sum,logits,scores};
 }
 
 export async function classifySketch(strokes, width, height) {

@@ -76,7 +76,7 @@ def run(args):
     train, validation, test = (splits[k] for k in ("train","validation","test"))
     labels = np.asarray([LABELS.index(sample["label"]) for sample in samples])
     if any(set(labels[indices]) != set(range(len(LABELS))) for indices in splits.values()):
-        raise ValueError("Every split must contain all six labels.")
+        raise ValueError("Every split must contain all configured labels.")
     backbone = make_backbone()
     # The frozen BatchNorm layers stay in evaluation mode. Extract only development features here.
     training = extract(backbone,np.stack([rasterize(samples[i]) for i in train]))

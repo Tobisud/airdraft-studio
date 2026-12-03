@@ -300,7 +300,28 @@ function fitFlower(model, paths) {
   return `Flower · ${petals} petals${leafCount ? ` · ${leafCount} ${leafCount > 1 ? 'leaves' : 'leaf'}` : ''}`;
 }
 
-const FITTERS = {fish: fitFish, bird: fitBird, tree: fitTree, flower: fitFlower};
+function fitCar(model, paths) {
+  const sketchBounds = boxOf(paths.flat());
+  const sketchSize = sizeOf(sketchBounds);
+  const sketchCenter = centerOf(sketchBounds);
+  const templateBounds = new THREE.Box3().setFromObject(model);
+  const templateSize = sizeOf(templateBounds);
+  const templateCenter = centerOf(templateBounds);
+  if (templateSize.x <= 0 || templateSize.y <= 0 || sketchSize.x <= 0 || sketchSize.y <= 0) {
+    throw new Error('Car template or sketch has no usable dimensions.');
+  }
+  const scaleX = sketchSize.x / templateSize.x;
+  const scaleY = sketchSize.y / templateSize.y;
+  model.scale.set(scaleX, scaleY, scaleX);
+  model.position.set(
+    sketchCenter.x - templateCenter.x * scaleX,
+    sketchCenter.y - templateCenter.y * scaleY,
+    -templateCenter.z * scaleX
+  );
+  return 'Car · fitted to sketch';
+}
+
+const FITTERS = {fish: fitFish, bird: fitBird, tree: fitTree, flower: fitFlower, car: fitCar};
 export const TEMPLATE_KINDS = Object.keys(FITTERS);
 
 export function fitTemplate(kind, template, paths, material) {
