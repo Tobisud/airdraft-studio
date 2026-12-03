@@ -1,9 +1,10 @@
-"""AirDraft six-class CNN and sketch preprocessing."""
+"""AirDraft Small CNN and sketch preprocessing."""
 import cv2
 import numpy as np
 from torch import nn
 
 LABELS = ("stickman", "house", "fish", "bird", "tree", "flower", "car")
+SUPPORTED_LABELS = (*LABELS, "sailboat")
 IMAGE_SIZE = 64
 MARGIN = 7
 HOG_SETTINGS = ((64, 64), (16, 16), (8, 8), (8, 8), 9)

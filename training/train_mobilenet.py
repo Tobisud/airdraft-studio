@@ -1,7 +1,6 @@
 """Compare a frozen ImageNet MobileNetV3-Small with the AirDraft baselines."""
 import argparse
 from copy import deepcopy
-import csv
 import json
 from pathlib import Path
 
@@ -11,32 +10,9 @@ from torch import nn
 from torch.nn.functional import interpolate
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-from dataset import load_samples
+from dataset import load_samples, read_split
 from model import LABELS, rasterize
 from train import evaluate, metrics, plot_results, write_csv
-
-
-def read_split(path, samples):
-    sample_by_id = {sample["id"]:i for i,sample in enumerate(samples)}
-    splits = {"train":[], "validation":[], "test":[]}
-    used = set()
-    with path.open(encoding="utf-8",newline="") as file:
-        for row in csv.DictReader(file):
-            identity = row["sketch_id"]
-            if identity in used or identity not in sample_by_id or row["split"] not in splits:
-                raise ValueError("Split manifest has an unknown or repeated sketch.")
-            i = sample_by_id[identity]
-            sample = samples[i]
-            if row["label"] != sample["label"] or row["session_id"] != sample["sessionId"]:
-                raise ValueError(f"Sketch {identity} does not match the saved label and session.")
-            used.add(identity)
-            splits[row["split"]].append(i)
-    if len(used) != len(samples) or not all(splits.values()):
-        raise ValueError("The manifest must assign every sketch to a nonempty split.")
-    test_sessions = {samples[i]["sessionId"] for i in splits["test"]}
-    if any(samples[i]["sessionId"] in test_sessions for k in ("train","validation") for i in splits[k]):
-        raise ValueError("The held-out test session overlaps training or validation.")
-    return {name:np.asarray(indices) for name,indices in splits.items()}
 
 
 def make_backbone(pretrained=True):

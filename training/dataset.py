@@ -1,9 +1,13 @@
 """Read reviewed AirDraft exports and remove repeated sketch IDs."""
+import csv
 import json
+
+import numpy as np
+
 from model import LABELS
 
 
-def load_samples(paths):
+def load_samples(paths, allowed_labels=LABELS):
     """Keep one record per sketch ID and surface conflicts before fitting."""
     records = {}
     duplicate_count = 0
@@ -19,7 +23,7 @@ def load_samples(paths):
                 raise ValueError(f"{path}: sample {index} is not an object.")
             sample_id, label = sample.get("id"), sample.get("label")
             session = sample.get("sessionId")
-            if not isinstance(sample_id, str) or not sample_id or label not in LABELS:
+            if not isinstance(sample_id, str) or not sample_id or label not in allowed_labels:
                 raise ValueError(f"{path}: sample {index} has an invalid ID or label.")
             if not isinstance(session, str) or not session:
                 raise ValueError(f"{path}: sample {sample_id} has no session ID.")
@@ -35,3 +39,31 @@ def load_samples(paths):
     if not records:
         raise ValueError("The exports contain no sketches.")
     return [sample for sample, _ in records.values()], duplicate_count
+
+
+def read_split(path, samples, *, require_heldout_session=True):
+    sample_by_id = {sample["id"]: i for i, sample in enumerate(samples)}
+    splits = {"train": [], "validation": [], "test": []}
+    used = set()
+    with path.open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        required = {"sketch_id", "split", "label", "session_id"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError("Split manifest is missing a required column.")
+        for row in reader:
+            identity = row["sketch_id"]
+            if identity in used or identity not in sample_by_id or row["split"] not in splits:
+                raise ValueError("Split manifest has an unknown or repeated sketch.")
+            i = sample_by_id[identity]
+            sample = samples[i]
+            if row["label"] != sample["label"] or row["session_id"] != sample["sessionId"]:
+                raise ValueError(f"Sketch {identity} does not match the saved label and session.")
+            used.add(identity)
+            splits[row["split"]].append(i)
+    if len(used) != len(samples) or not all(splits.values()):
+        raise ValueError("The manifest must assign every sketch to a nonempty split.")
+    if require_heldout_session:
+        test_sessions = {samples[i]["sessionId"] for i in splits["test"]}
+        if any(samples[i]["sessionId"] in test_sessions for name in ("train", "validation") for i in splits[name]):
+            raise ValueError("The held-out test session overlaps training or validation.")
+    return {name: np.asarray(indices) for name, indices in splits.items()}

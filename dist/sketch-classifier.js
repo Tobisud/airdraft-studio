@@ -1,7 +1,7 @@
 // Inference for the trained 64×64 AirDraft CNN. BatchNorm is folded into the exported kernels.
 const SIZE = 64;
 const CHANNELS = [1,16,32,48];
-export const LABELS = ['stickman','house','fish','bird','tree','flower','car'];
+export const LABELS = ['stickman','house','fish','bird','tree','flower','car','sailboat'];
 const CONVOLUTION_FLOATS = CHANNELS.slice(1).reduce((total,channels,i) =>
   total + channels*CHANNELS[i]*9 + channels,0);
 const CLASS_FLOATS = 48*4*4+1;
@@ -12,7 +12,7 @@ export function readWeights(buffer) {
   const view = new DataView(buffer);
   const classCount = (view.byteLength - 4 - CONVOLUTION_FLOATS*4)/(CLASS_FLOATS*4);
   if (view.byteLength < 4 || !Number.isInteger(classCount)
-      || classCount < LABELS.length-1 || classCount > LABELS.length
+      || classCount < 6 || classCount > LABELS.length
       || view.getUint32(0) !== 0x41434e31) {
     throw new Error('Invalid sketch classifier weights.');
   }
@@ -169,7 +169,7 @@ export function predictRaster(image, model) {
 }
 
 export async function classifySketch(strokes, width, height) {
-  loading ??= fetch(new URL('./assets/sketch-cnn-v1.bin',import.meta.url))
+  loading ??= fetch(new URL('./assets/sketch-cnn-v2.bin',import.meta.url))
     .then(response => {
       if (!response.ok) throw new Error('The sketch classifier could not load.');
       return response.arrayBuffer();

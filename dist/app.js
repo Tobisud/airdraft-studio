@@ -15,7 +15,7 @@ const viewer = byId('viewer');
 const mode = byId('mode');
 const status = byId('model-status');
 const prediction = byId('prediction');
-const classNames = {stickman:'Stick figure',house:'House',fish:'Fish',bird:'Bird',tree:'Tree',flower:'Flower',car:'Car'};
+const classNames = {stickman:'Stick figure',house:'House',fish:'Fish',bird:'Bird',tree:'Tree',flower:'Flower',car:'Car',sailboat:'Sailboat'};
 let generation = 0;
 let activeKind = null;
 let nextExample = 0;
@@ -390,7 +390,7 @@ byId('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 });
 const modeHints = {
-  auto: 'Draw a stick figure, house, fish, bird, tree, flower, or car. Auto detect uses the trained small CNN to choose a 3D template.',
+  auto: 'Draw a stick figure, house, fish, bird, tree, flower, car, or sailboat. Auto detect uses the trained small CNN to choose a 3D template.',
   tubes: 'Draw a closed head, a body line, and two arms and legs. Drag the preview to rotate.',
   house: 'Draw a front view with straight walls and a peaked roof. The outline sets the house proportions.',
   fish: 'Draw a side view: a closed body and a tail on one side. The tail side sets which way the fish faces.',
@@ -425,4 +425,5 @@ async function loadDefaultRig() {
   }
 }
 loadDefaultRig();
-if (new URLSearchParams(window.location.search).get('demo') === 'car') loadExample('car');
+const demoKind = new URLSearchParams(window.location.search).get('demo');
+if (demoKind === 'car' || demoKind === 'sailboat') loadExample(demoKind);

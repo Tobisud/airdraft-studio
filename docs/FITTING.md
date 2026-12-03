@@ -81,8 +81,8 @@ Crown = the top stroke(s), usually a closed or cloud-like loop. Trunk = the stro
 
 ## Sailboat (`sailboat.glb`)
 
-Select **Sailboat** in the model menu to fit a side-view sketch. The bow faces
-+X. Sailboat sketches can be collected and reviewed for a future training run.
+Use **Auto detect** or select **Sailboat** in the model menu to fit a side-view
+sketch. The bow faces +X. See the [eight-class training run](../training/README.md#eight-class-sailboat-run).
 
 | Part | Origin (joint) | Rest size | Fit from the sketch |
 |---|---|---|---|

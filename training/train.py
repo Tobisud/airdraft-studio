@@ -18,8 +18,8 @@ from sklearn.svm import LinearSVC
 import torch
 from torch.utils.data import DataLoader, Dataset, TensorDataset
 
-from dataset import load_samples
-from model import HOG_SETTINGS, IMAGE_SIZE, LABELS, SketchCNN, rasterize
+from dataset import load_samples, read_split
+from model import HOG_SETTINGS, IMAGE_SIZE, LABELS, SUPPORTED_LABELS, SketchCNN, rasterize
 
 
 def source(sample):
@@ -32,7 +32,7 @@ def make_split(samples, labels, seed, participants=None):
         session = sample["sessionId"]
         groups[participants[session] if participants else session].append(i)
     eligible = []
-    expected = set(range(len(LABELS)))
+    expected = set(labels)
     for group, indices in groups.items():
         held = set(indices)
         development = [i for i in range(len(samples)) if i not in held]
@@ -85,18 +85,18 @@ def evaluate(model, batches, criterion):
     return loss/len(labels), np.asarray(guesses), np.asarray(labels)
 
 
-def metrics(truth, predicted):
-    ids = range(len(LABELS))
+def metrics(truth, predicted, label_names=LABELS):
+    ids = range(len(label_names))
     return {
         "accuracy":accuracy_score(truth,predicted),
         "macro_f1":f1_score(truth,predicted,labels=list(ids),average="macro",zero_division=0),
-        "per_class":classification_report(truth,predicted,labels=list(ids),target_names=LABELS,
+        "per_class":classification_report(truth,predicted,labels=list(ids),target_names=label_names,
                                            output_dict=True,zero_division=0),
         "confusion_matrix":confusion_matrix(truth,predicted,labels=list(ids)).tolist(),
     }
 
 
-def plot_results(history, best_epoch, result, out, model_name="CNN"):
+def plot_results(history, best_epoch, result, out, model_name="CNN", label_names=LABELS):
     plt.rcParams.update({"font.size":10,"axes.spines.top":False,"axes.spines.right":False})
     epochs = [row["epoch"] for row in history]
     palette = ("#4b4194","#038574")
@@ -125,8 +125,8 @@ def plot_results(history, best_epoch, result, out, model_name="CNN"):
     for row,col in np.ndindex(matrix.shape):
         ax.text(col,row,matrix[row,col],ha="center",va="center",
                 color="white" if matrix[row,col] > matrix.max()/2 else "#26213c")
-    ax.set(xticks=range(len(LABELS)),xticklabels=LABELS,yticks=range(len(LABELS)),yticklabels=LABELS,
-           xlabel="Predicted label",ylabel="Reviewed label",title=f"{model_name} on the held-out camera session")
+    ax.set(xticks=range(len(label_names)),xticklabels=label_names,yticks=range(len(label_names)),yticklabels=label_names,
+           xlabel="Predicted label",ylabel="Reviewed label",title=f"{model_name} on the held-out test sketches")
     fig.colorbar(heat,ax=ax,shrink=.8,label="Sketches")
     fig.savefig(out/"confusion-matrix.png",dpi=200)
     plt.close(fig)
@@ -144,10 +144,12 @@ def run(args):
         raise ValueError(f"{args.out} is not empty. Choose a new output directory.")
     torch.set_num_threads(2)
     torch.manual_seed(args.seed)
-    samples, duplicates = load_samples(args.inputs)
-    labels = np.array([LABELS.index(sample["label"]) for sample in samples])
-    if set(labels) != set(range(len(LABELS))):
-        raise ValueError("The reviewed exports must contain all configured classes.")
+    samples, duplicates = load_samples(args.inputs, SUPPORTED_LABELS)
+    present = {sample["label"] for sample in samples}
+    label_names = SUPPORTED_LABELS[:len(present)]
+    if len(present) < 6 or present != set(label_names):
+        raise ValueError("The exports must contain the original six classes, with car required before sailboat.")
+    labels = np.array([label_names.index(sample["label"]) for sample in samples])
     participants = None
     if args.participants:
         participants = json.loads(args.participants.read_text())
@@ -156,7 +158,15 @@ def run(args):
             for s in samples
         ):
             raise ValueError("Assign an anonymous participant code to every session.")
-    split, test_group = make_split(samples, labels, args.seed, participants)
+    if args.split:
+        split = read_split(args.split, samples, require_heldout_session=False)
+        test_group = None
+        grouping = "manifest"
+    else:
+        split, test_group = make_split(samples, labels, args.seed, participants)
+        grouping = "participant" if participants else "session"
+    if any(set(labels[indices]) != set(labels) for indices in split.values()):
+        raise ValueError("Training, validation, and test must each cover all classes.")
     train, validation, test = (split[name] for name in ("train","validation","test"))
     images = np.stack([rasterize(sample) for sample in samples])
     print("Split:", {name:len(ids) for name,ids in split.items()}, flush=True)
@@ -164,11 +174,11 @@ def run(args):
                          shuffle=True,generator=torch.Generator().manual_seed(args.seed))
     clean_train = loader(images[train],labels[train])
     val_batches = loader(images[validation],labels[validation])
-    counts = np.bincount(labels[train],minlength=len(LABELS))
-    weights = torch.tensor(len(train)/(len(LABELS)*counts),dtype=torch.float32)
+    counts = np.bincount(labels[train],minlength=len(label_names))
+    weights = torch.tensor(len(train)/(len(label_names)*counts),dtype=torch.float32)
     weighted_loss = torch.nn.CrossEntropyLoss(weight=weights)
     plain_loss = torch.nn.CrossEntropyLoss()
-    model = SketchCNN()
+    model = SketchCNN(classes=len(label_names))
     optimizer = torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.001)
     history = []
     checkpoint, best_loss, best_epoch = None, float("inf"), 0
@@ -197,7 +207,7 @@ def run(args):
 
     model.load_state_dict(checkpoint)
     test_loss, guess, truth = evaluate(model,loader(images[test],labels[test]),plain_loss)
-    cnn = metrics(truth,guess)
+    cnn = metrics(truth,guess,label_names)
     cnn["loss"] = test_loss
     hog = cv2.HOGDescriptor(*HOG_SETTINGS)
     features = np.stack([hog.compute(image).ravel() for image in images])
@@ -206,22 +216,22 @@ def run(args):
     svm_guess = baseline.predict(features[test])
     report = {
         "total":len(samples),"duplicate_ids_removed":duplicates,
-        "labels":LABELS,"split":{
+        "labels":label_names,"split":{
             name:{"count":len(ids),"percent":round(len(ids)/len(samples)*100,3),
                   "labels":dict(Counter(samples[i]["label"] for i in ids)),
                   "sources":dict(Counter(source(samples[i]) for i in ids))}
             for name,ids in split.items()
         },
-        "grouping":"participant" if participants else "session",
+        "grouping":grouping,
         "test_group":test_group,"seed":args.seed,
         "cnn":{"parameters":sum(p.numel() for p in model.parameters()),"epochs_run":len(history),
                "best_epoch":best_epoch,"best_validation_loss":best_loss,
                "best_validation_accuracy":history[best_epoch-1]["validation_accuracy"],"test":cnn},
-        "hog_svm":{"test":metrics(truth,svm_guess)},
+        "hog_svm":{"test":metrics(truth,svm_guess,label_names)},
     }
     args.out.mkdir(parents=True,exist_ok=True)
-    torch.save({"state_dict":checkpoint,"labels":LABELS,"image_size":IMAGE_SIZE},args.out/"sketch-cnn.pt")
-    joblib.dump({"classifier":baseline,"labels":LABELS,"hog_settings":HOG_SETTINGS},args.out/"hog-svm.joblib")
+    torch.save({"state_dict":checkpoint,"labels":label_names,"image_size":IMAGE_SIZE},args.out/"sketch-cnn.pt")
+    joblib.dump({"classifier":baseline,"labels":label_names,"hog_settings":HOG_SETTINGS},args.out/"hog-svm.joblib")
     (args.out/"metrics.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     write_csv(args.out/"epochs.csv",history[0].keys(),[row.values() for row in history])
     write_csv(args.out/"split.csv",("sketch_id","split","label","source","session_id"),[
@@ -229,10 +239,10 @@ def run(args):
         for name,ids in split.items() for i in ids
     ])
     write_csv(args.out/"test-predictions.csv",("sketch_id","actual","cnn_prediction","svm_prediction"),[
-        (samples[i]["id"],LABELS[actual],LABELS[cnn_label],LABELS[svm_label])
+        (samples[i]["id"],label_names[actual],label_names[cnn_label],label_names[svm_label])
         for i,actual,cnn_label,svm_label in zip(test,truth,guess,svm_guess)
     ])
-    plot_results(history,best_epoch,cnn,args.out)
+    plot_results(history,best_epoch,cnn,args.out,label_names=label_names)
     print(f"CNN test accuracy {cnn['accuracy']:.1%}, macro F1 {cnn['macro_f1']:.3f}.",flush=True)
 
 
@@ -240,7 +250,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs",nargs="+",type=Path)
     parser.add_argument("--out",type=Path,default=Path("results"))
-    parser.add_argument("--participants",type=Path,help="Optional JSON mapping each session ID to an anonymous participant code.")
+    grouping = parser.add_mutually_exclusive_group()
+    grouping.add_argument("--participants",type=Path,help="Optional JSON mapping each session ID to an anonymous participant code.")
+    grouping.add_argument("--split",type=Path,help="Use the train/validation/test assignments in a CSV manifest.")
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--epochs",type=int,default=80)
     parser.add_argument("--patience",type=int,default=15)

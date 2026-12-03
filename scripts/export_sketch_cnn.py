@@ -4,16 +4,14 @@ from pathlib import Path
 
 import torch
 
-LABELS = ("stickman", "house", "fish", "bird", "tree", "flower", "car")
+LABELS = ("stickman", "house", "fish", "bird", "tree", "flower", "car", "sailboat")
 
 
 def export(checkpoint, output):
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     labels = saved.get("labels")
-    if (not isinstance(labels, (tuple, list)) or not labels or len(labels) > len(LABELS)
-            or tuple(labels) != LABELS[:len(labels)]
-            or any(not isinstance(label, str) or not label for label in labels)
-            or len(set(labels)) != len(labels) or saved.get("image_size") != 64):
+    if (not isinstance(labels, (tuple, list)) or not 6 <= len(labels) <= len(LABELS)
+            or tuple(labels) != LABELS[:len(labels)] or saved.get("image_size") != 64):
         raise ValueError("Expected a 64×64 AirDraft checkpoint with labels in canonical order.")
     state = saved["state_dict"]
     expected = ((16, 1), (32, 16), (48, 32))
