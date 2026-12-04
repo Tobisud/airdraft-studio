@@ -25,12 +25,36 @@
 </article>
 <article class="panel" id="model-panel">
 <div class="bar"><h2>3D preview</h2><label class="sr" for="mode">Model type</label><select id="mode"><option value="auto" selected>Auto detect</option><option value="tubes">Stick figure</option><option value="house">Simple house</option><option value="fish">Fish</option><option value="bird">Bird</option><option value="tree">Tree</option><option value="flower">Flower</option><option value="car">Car</option><option value="sailboat">Sailboat</option></select></div>
-<div class="surface preview" id="viewer" aria-label="Interactive 3D preview"><span class="tag" id="model-status" role="status">Ready for a sketch</span></div>
-<div class="bar tools"><button class="primary" id="generate">Generate 3D</button><button id="export" disabled>Export OBJ</button></div>
+<div class="surface preview" id="viewer" aria-label="Interactive 3D preview">
+<span class="tag" id="model-status" role="status">Ready for a sketch</span>
+<button class="icon-button preview-expand" id="expand-preview" type="button" aria-label="Expand 3D preview" aria-haspopup="dialog" aria-controls="expanded-preview" aria-expanded="false" title="Expand 3D preview">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4M4 16v4h4"/></svg>
+</button>
+</div>
+<div class="bar tools"><button class="primary" id="generate">Generate 3D</button><button id="export" disabled>Export OBJ</button><label id="gesture-control" class="gesture-control" hidden><input id="gesture-shortcuts" type="checkbox" checked disabled> Gesture shortcuts</label></div>
+<p id="gesture-help" class="gesture-help" hidden>Snap your thumb and middle finger to generate. To clear the sketch, open your hand, make a fist, then flick your fist away. Undo restores the sketch.</p>
+<p id="expand-gesture-help" class="gesture-help" hidden>With a model ready, make a fist and spread your fingers in place to expand the preview.</p>
 <p class="prediction" id="prediction" role="status" hidden></p>
 <p class="hint" id="mode-hint">Draw a stick figure, house, fish, bird, tree, flower, car, or sailboat. Auto detect uses the trained small CNN to choose a 3D template.</p>
 </article>
 </section>
+<dialog id="expanded-preview" aria-labelledby="expanded-preview-title">
+<div class="bar expanded-preview-bar">
+<div>
+<h2 id="expanded-preview-title">3D preview</h2>
+<p>Drag to rotate. Scroll or pinch the screen to zoom.</p>
+<p id="preview-hand-help" hidden>Slowly spread your thumb and index finger to zoom out, or bring them closer to zoom in. Pinch and hold, then move your hand to orbit.</p>
+<p id="exit-gesture-help" hidden>Brush one open hand quickly back and forth to close the expanded preview.</p>
+<p id="preview-hand-status" role="status" hidden></p>
+</div>
+<div class="preview-actions">
+<button id="preview-camera" type="button">Enable camera</button>
+<button class="icon-button" id="close-preview" type="button" aria-label="Close expanded preview" title="Close expanded preview" autofocus>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+</button>
+</div>
+</div>
+</dialog>
 <section id="pipelines" class="pipelines">
 <h2>Pipelines &amp; public models</h2>
 <div class="cards">

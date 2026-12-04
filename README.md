@@ -8,6 +8,14 @@ A static browser app that turns fingertip drawings into 3D geometry. Serve the `
 2. For webcam input, enable the camera, show one hand, and pinch your index finger to your thumb to draw. Release to lift the pen. Mouse and touch work without a camera.
 3. Click **Generate 3D**. In Auto detect mode, a 64×64 classifier predicts the category and displays its model score. Drag to orbit, or export an OBJ.
 
+## Camera shortcuts and expanded preview
+
+**Gesture shortcuts** start enabled when you turn on the camera. Snap to generate a model. To clear the sketch, close your open hand into a fist and flick it away. **Undo** restores the sketch. With a model ready, make a fist and spread your fingers in place to expand the preview. In the expanded view, sweep one open hand back and forth to close it.
+
+The corner camera view follows the expanded preview. Pinch and drag to orbit, or slowly change the gap between your thumb and index finger to zoom. Sideways open-hand motion briefly pauses zoom.
+
+Open [the gesture collector](dist/gestures.html) to record hand-landmark clips and see [gesture training](training/gestures/README.md) for the Python code and checkpoint.
+
 ## Pipeline options
 
 | Pipeline | Steps | Public model or data |

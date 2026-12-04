@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gesture Collector · AirDraft Studio</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./gesture-collector.js"></script>
+</head>
+<body>
+<header><div class="wrap nav"><a href="./" class="brand"><span class="mark">◇</span> AirDraft <b>Studio</b></a><a href="./collect.html">Sketch collector</a></div></header>
+<main class="wrap">
+<section class="intro collect-intro">
+<h1>Gesture <em>collector.</em></h1>
+<p>Record hand movements for the shortcut classifier. Exports contain hand landmarks and timing.</p>
+</section>
+<section class="workspace collect-workspace" aria-label="Hand gesture training data">
+<article class="panel">
+<div class="bar"><h2>Camera</h2><button type="button" id="gesture-camera">Enable camera</button></div>
+<div class="surface gesture-stage">
+<video id="gesture-video" aria-label="Mirrored webcam preview" muted playsinline hidden></video>
+<canvas id="gesture-review" width="640" height="480" aria-label="Recorded hand landmarks" hidden></canvas>
+<span class="tag" id="gesture-camera-status" role="status">Camera off</span>
+</div>
+<div class="bar tools">
+<button class="primary" type="button" id="record-gesture" disabled>Record sample</button>
+<div id="gesture-review-actions" class="gesture-review-actions" hidden>
+<button class="primary" type="button" id="save-gesture">Save sample</button>
+<button type="button" id="retake-gesture">Retake</button>
+</div>
+</div>
+<div class="gesture-scrub" id="gesture-scrub" hidden>
+<label for="gesture-position">Gesture finish</label>
+<input id="gesture-position" type="range" min="0" max="0" value="0">
+<output id="gesture-time" for="gesture-position"></output>
+</div>
+<p id="gesture-collection-status" class="hint" role="status">Enable the camera to start recording.</p>
+</article>
+<article class="panel dataset gesture-dataset">
+<h2>Training dataset</h2>
+<label for="gesture-participant">Participant code</label>
+<input id="gesture-participant" type="text" maxlength="40" autocomplete="off" placeholder="e.g. drawer-01" aria-describedby="gesture-participant-help">
+<p id="gesture-participant-help">Use the same anonymous code for each person’s recordings.</p>
+<label for="gesture-label">Sample label</label>
+<select id="gesture-label">
+<option value="snap">Snap · Generate 3D</option>
+<option value="clear">Open → fist → throw · Clear</option>
+<option value="expand">Grab and open · Expand 3D view</option>
+<option value="exit_preview">Dust off · Exit expanded view</option>
+<option value="background">Other movement · No action</option>
+</select>
+<p id="gesture-label-help"></p>
+<dl id="gesture-counts"></dl>
+<div class="review-actions">
+<button type="button" id="export-gestures" disabled>Export gesture JSON</button>
+<button type="button" id="undo-gesture-save" disabled>Undo last save</button>
+</div>
+<p>Export before leaving this page. Start with 30–40 clips per gesture and at least as many no-action clips, across multiple people and sessions.</p>
+</article>
+</section>
+</main>
+</body>
+</html>

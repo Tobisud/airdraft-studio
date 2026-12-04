@@ -1,4 +1,9 @@
+import {createGestureRecognizer, gesturePoints} from './gesture-classifier.js';
+import {createHandLandmarker} from './hand-landmarker.js';
+import {previewHandSample} from './preview-gestures.js';
+
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const PREVIEW_EXIT_THRESHOLD = .72;
 
 // One Euro filter (Casiez et al., CHI 2012). It smooths strongly when the hand moves slowly,
 // where tracking jitter is most visible, and lightly when it moves fast, so the pen keeps up.
@@ -67,7 +72,7 @@ function clipStroke(stroke, center, width, height, radius) {
   return changed ? pieces : [stroke];
 }
 
-export function createDrawing(onChange) {
+export function createDrawing(onChange, {onCameraState, canGesture, onGesture} = {}) {
   const byId = id => document.getElementById(id);
   const canvas = byId('sketch');
   const ctx = canvas.getContext('2d');
@@ -112,6 +117,9 @@ export function createDrawing(onChange) {
   let pinchSince = null;
   let pinchOnEraser = false;
   let cameraFrame = null;
+  let previewHandHandler = null;
+  let gestures = null;
+  let canRecognizePreviewExit = false;
 
   function paint() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -279,11 +287,24 @@ export function createDrawing(onChange) {
       if (video.readyState >= 2 && video.currentTime !== lastTime) {
         lastTime = video.currentTime;
         try {
-          const hand = landmarker.detectForVideo(video, now).landmarks[0];
+          const result = landmarker.detectForVideo(video, now);
+          const hand = result.landmarks[0];
           const aspect = video.videoWidth / video.videoHeight;
           const distance = (a,b) => Math.hypot((a.x-b.x)*aspect,a.y-b.y);
           const palm = hand ? distance(hand[0],hand[9]) : 0;
-          if (!hand || palm <= .015) {
+          if (previewHandHandler) {
+            const exit = canRecognizePreviewExit
+              ? gestures.update(gesturePoints(hand, aspect), now, label =>
+                label === 'exit_preview' && distance(hand[4],hand[8]) >= pinchReleaseRatio * palm && canGesture(label),
+                PREVIEW_EXIT_THRESHOLD
+              )
+              : null;
+            if (exit) onGesture(exit.label);
+            else previewHandHandler(hand && palm > .015
+              ? previewHandSample(hand, aspect, palm, distance(hand[4],hand[8]) / palm)
+              : null, now);
+          } else if (!hand || palm <= .015) {
+            gestures?.update(null, now, canGesture);
             if (!holdStroke(now, null)) {
               cursor.hidden = true;
               eraserButton.classList.remove('camera-hover');
@@ -348,10 +369,20 @@ export function createDrawing(onChange) {
                 ? (overEraser ? 'Hold pinch to toggle eraser' : 'Hovering')
                 : 'Separate thumb and index finger';
             }
+            if (gestures && pointerId === null && !overEraser) {
+              const result = gestures.update(gesturePoints(hand, aspect), now, label =>
+                label !== 'exit_preview' &&
+                (label === 'clear' || (!pinching && ratio >= pinchReleaseRatio)) && canGesture(label)
+              );
+              if (result) onGesture(result.label);
+            } else {
+              gestures?.reset();
+            }
           }
         } catch (error) {
           stopCamera();
           cameraStatus.textContent = 'Hand tracking stopped. You can keep drawing with a pointer.';
+          onCameraState?.('error', 'Hand tracking stopped');
           console.error(error);
           return;
         }
@@ -375,6 +406,7 @@ export function createDrawing(onChange) {
     video.hidden = cursor.hidden = true;
     eraserButton.classList.remove('camera-hover');
     endPinch();
+    gestures?.reset();
     armed = false;
     pinchSince = null;
     smooth = null;
@@ -382,38 +414,33 @@ export function createDrawing(onChange) {
     inputStatus.textContent = 'Pointer ready';
     cameraButton.textContent = 'Enable camera';
     updateToolHelp();
+    onCameraState?.('off');
   }
 
   cameraButton.addEventListener('click', async () => {
     if (stream) { stopCamera(); return; }
     cameraButton.disabled = true;
     cameraStatus.textContent = 'Waiting for camera permission…';
+    onCameraState?.('starting');
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera needs HTTPS or localhost.');
       stream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false});
       video.srcObject = stream;
       await video.play();
       cameraStatus.textContent = 'Loading the hand tracking model…';
-      if (!landmarker) {
-        const visionBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
-        const {FilesetResolver, HandLandmarker} = await import(visionBase + '/vision_bundle.mjs');
-        const vision = await FilesetResolver.forVisionTasks(visionBase + '/wasm');
-        landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
-          runningMode:'VIDEO',
-          numHands:1
-        });
-      }
+      landmarker ??= await createHandLandmarker();
       video.hidden = false;
       cameraButton.textContent = 'Stop camera';
       updateToolHelp();
       inputStatus.textContent = 'Show your hand';
+      onCameraState?.('ready');
       cameraLoop();
     } catch (error) {
       stopCamera();
       cameraStatus.textContent = error.name === 'NotAllowedError'
         ? 'Camera access was denied. Allow access in browser settings or draw with a pointer.'
         : 'Camera or hand model unavailable. Check your camera and connection, or draw with a pointer.';
+      onCameraState?.('error', cameraStatus.textContent);
       console.error(error);
     } finally {
       cameraButton.disabled = false;
@@ -427,6 +454,7 @@ export function createDrawing(onChange) {
     pinchSince = null;
     gapSince = null;
     pending = [];
+    gestures?.reset();
     cursor.classList.remove('inking');
     eraserPreview.hidden = true;
   }
@@ -445,6 +473,24 @@ export function createDrawing(onChange) {
   return {
     get strokes() { return strokes; },
     sourceOf: stroke => sources.get(stroke),
+    setGestureModel(model) {
+      gestures = model ? createGestureRecognizer(model) : null;
+      canRecognizePreviewExit = Boolean(model?.labels.includes('exit_preview'));
+    },
+    clear() {
+      if (!strokes.length) return;
+      resetPen();
+      history.push(strokes);
+      strokes = [];
+      paint();
+    },
+    setPreviewHandHandler(handler) {
+      resetPen();
+      previewHandHandler = handler;
+      cursor.hidden = true;
+      eraserButton.classList.remove('camera-hover');
+      smoother.reset();
+    },
     replace(next) {
       resetPen();
       history.length = 0;

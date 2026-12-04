@@ -20,9 +20,23 @@ button,select{cursor:pointer}button:hover:not(:disabled),select:hover{border-col
 .surface{position:relative;height:clamp(260px,35vw,405px);overflow:hidden;border-block:1px solid var(--line)}
 .sketch{background:radial-gradient(circle,#45435d 1px,transparent 1.4px) 0 0/19px 19px,#141521}
 .preview{background:radial-gradient(ellipse at center,#28213d,#141521)}
+.icon-button{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0}
+.icon-button svg{width:21px;height:21px}
+.preview-expand{position:absolute;top:10px;right:10px;z-index:3}
+#expanded-preview{width:min(1180px,calc(100% - 24px));height:min(800px,calc(100dvh - 24px));max-width:none;max-height:none;margin:auto;padding:0;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:inherit;overflow:hidden}
+#expanded-preview[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#expanded-preview::backdrop{background:#0a0a13d9}
+body:has(#expanded-preview[open]){overflow:hidden}
+.expanded-preview-bar p{margin:1px 0 0;color:var(--muted);font-size:14px}
+.expanded-preview-bar{align-items:flex-start;flex-wrap:wrap}
+.preview-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.expanded-preview-bar #preview-hand-status{color:var(--accent);font-weight:600}
+#expanded-preview .preview{height:auto;min-height:0;border-bottom:0}
+#expanded-preview .preview-expand{display:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .tag{position:absolute;top:11px;left:11px;pointer-events:none;border-radius:6px;background:#191b26e8;color:#ded8f3;border:1px solid var(--line);padding:4px 8px;font-size:13px;z-index:2}
 #video{position:absolute;right:12px;bottom:12px;width:120px;border:1px solid var(--line);border-radius:8px;pointer-events:none;transform:scaleX(-1)}
+#expanded-preview #video{z-index:2}
 #cursor{position:absolute;width:15px;height:15px;border:2px solid #cabaff;border-radius:50%;translate:-50% -50%;pointer-events:none}#cursor.inking{background:#cabaff}
 .hint{margin:0;padding:0 14px 13px;color:var(--muted);min-height:56px;font-size:14px}
 .pipelines{margin:36px 0 48px;scroll-margin-top:14px}.pipelines h2{margin-bottom:14px;font-size:28px}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.cards article{padding:17px}.cards h3{font-size:20px}.cards p{color:var(--muted);margin:8px 0 12px}.badge{display:block;color:#a9edda;font-size:13px;margin-bottom:5px}
@@ -48,3 +62,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .review-controls #review-counts{margin-bottom:10px}
 
 .prediction{margin:0 14px 10px;color:var(--accent);font-size:14px;font-weight:600}
+.gesture-control:not([hidden]){display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.gesture-control input{accent-color:var(--accent);width:16px;height:16px}
+.gesture-help{margin:0 14px 10px;color:var(--muted);font-size:14px}
+
+.gesture-stage{background:#141521}
+.gesture-stage :is(video,canvas):not([hidden]){display:block;width:100%;height:100%;object-fit:contain}
+.gesture-stage video{transform:scaleX(-1)}
+.gesture-stage canvas[hidden]{display:none}
+.gesture-review-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
+.gesture-scrub:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 14px 12px;font-size:14px}
+.gesture-scrub input{flex:1;min-width:115px;accent-color:var(--accent)}
+.gesture-scrub output{min-width:5ch;font-variant-numeric:tabular-nums}
+.gesture-dataset input{width:100%;color:inherit;background:#232638;border:1px solid #454a63;border-radius:8px;padding:9px 12px;font:inherit}
+.gesture-dataset p + label{margin-top:16px}
