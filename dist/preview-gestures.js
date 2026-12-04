@@ -9,7 +9,25 @@ const ZOOM_SETTLE_MS = 120;
 const FAST_GAP_PER_SECOND = 1.9;
 const SWEEP_SETTLE_MS = 320;
 
-export function previewHandSample(hand, aspect, palm, gap) {
+export function isClosedFist(hand, aspect) {
+  // Project the fingertips along the wrist-to-knuckle axis in palm lengths.
+  // An ordinary pinch can curl the outer fingers, but its index stays ahead.
+  const wrist = hand[0];
+  const middle = hand[9];
+  const x = (middle.x - wrist.x) * aspect;
+  const y = middle.y - wrist.y;
+  const z = (middle.z - wrist.z) * aspect;
+  const lengthSquared = x*x + y*y + z*z;
+  const reach = base => {
+    const knuckle = hand[base];
+    const tip = hand[base + 3];
+    return ((tip.x-knuckle.x)*aspect*x + (tip.y-knuckle.y)*y + (tip.z-knuckle.z)*aspect*z)
+      / lengthSquared;
+  };
+  return reach(5) < .05 && [9,13,17].filter(base => reach(base) < .10).length >= 2;
+}
+
+export function previewHandSample(hand, aspect, palm, gap, closedFist) {
   const distance = (a,b) => Math.hypot((a.x-b.x)*aspect,a.y-b.y,(a.z-b.z)*aspect);
   let extended = 0;
   for (const base of [5,9,13,17]) {
@@ -20,7 +38,7 @@ export function previewHandSample(hand, aspect, palm, gap) {
   return {
     x:1 - (hand[0].x + hand[5].x + hand[9].x + hand[17].x) / 4,
     y:(hand[0].y + hand[5].y + hand[9].y + hand[17].y) / 4,
-    aspect, palm, gap, openPalm:extended >= 3
+    aspect, palm, gap, closedFist, openPalm:extended >= 3
   };
 }
 
@@ -93,6 +111,12 @@ export function createPreviewGestures(move, setStatus) {
       if (!hand || !Number.isFinite(hand.gap)) {
         reset();
         setStatus('Show your hand');
+        return;
+      }
+      if (hand.closedFist) {
+        reset();
+        blockZoom(now);
+        setStatus('Open thumb and index to control the model');
         return;
       }
 

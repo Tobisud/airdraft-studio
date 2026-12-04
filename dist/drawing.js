@@ -1,6 +1,6 @@
 import {createGestureRecognizer, gesturePoints} from './gesture-classifier.js';
 import {createHandLandmarker} from './hand-landmarker.js';
-import {previewHandSample} from './preview-gestures.js';
+import {isClosedFist, previewHandSample} from './preview-gestures.js';
 
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const PREVIEW_EXIT_THRESHOLD = .72;
@@ -98,7 +98,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
   const eraseRadius = 16;
   const pinchStartRatio = .18;
   const pinchReleaseRatio = .25;
-  const eraserToggleHoldMs = 75;
+  const pinchHoldMs = 80;
   // A pinch must stay open (or the hand stay lost) this long before a stroke ends,
   // so a one-frame tracking glitch does not cut a stroke in two.
   const releaseGraceMs = 100;
@@ -114,8 +114,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
   let pending = [];
   let pinching = false;
   let armed = false;
-  let pinchSince = null;
-  let pinchOnEraser = false;
+  let pinchCandidate = null;
   let cameraFrame = null;
   let previewHandHandler = null;
   let gestures = null;
@@ -292,6 +291,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
           const aspect = video.videoWidth / video.videoHeight;
           const distance = (a,b) => Math.hypot((a.x-b.x)*aspect,a.y-b.y);
           const palm = hand ? distance(hand[0],hand[9]) : 0;
+          const closedFist = palm > .015 && isClosedFist(hand, aspect);
           if (previewHandHandler) {
             const exit = canRecognizePreviewExit
               ? gestures.update(gesturePoints(hand, aspect), now, label =>
@@ -301,7 +301,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
               : null;
             if (exit) onGesture(exit.label);
             else previewHandHandler(hand && palm > .015
-              ? previewHandSample(hand, aspect, palm, distance(hand[4],hand[8]) / palm)
+              ? previewHandSample(hand, aspect, palm, distance(hand[4],hand[8]) / palm, closedFist)
               : null, now);
           } else if (!hand || palm <= .015) {
             gestures?.update(null, now, canGesture);
@@ -311,7 +311,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
               smooth = null;
               smoother.reset();
               armed = false;
-              pinchSince = null;
+              pinchCandidate = null;
               inputStatus.textContent = 'Show your hand';
             }
           } else {
@@ -325,14 +325,14 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
             const canTargetEraser = pointerId === null;
             const overEraser = canTargetEraser && isOverEraser(smooth);
             const ratio = distance(tip,thumb)/palm;
-            if (pointerId !== null) {
+            if (pointerId !== null || closedFist) {
               endPinch();
               armed = false;
-              pinchSince = null;
+              pinchCandidate = null;
             } else if (ratio >= pinchReleaseRatio) {
               if (!holdStroke(now, smooth)) {
                 armed = true;
-                pinchSince = null;
+                pinchCandidate = null;
               }
             } else if (pinching) {
               if (active || erasePoint) {
@@ -342,18 +342,27 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
               pending = [];
               gapSince = null;
             } else if (armed && ratio < pinchStartRatio) {
-              if (pinchSince === null) {
-                pinchSince = now;
-                pinchOnEraser = overEraser || eraserButton.classList.contains('camera-hover');
-              }
-              if (!pinchOnEraser || now - pinchSince >= eraserToggleHoldMs) {
+              // Wait for a stable pinch before editing. A closing hand can briefly look
+              // like a pinch before its fingertips tuck in. Keep the start of a real stroke.
+              pinchCandidate ??= {
+                since: now,
+                onEraser: overEraser || eraserButton.classList.contains('camera-hover'),
+                points: []
+              };
+              pinchCandidate.points.push(smooth);
+              if (now - pinchCandidate.since >= pinchHoldMs) {
+                const {onEraser, points} = pinchCandidate;
+                pinchCandidate = null;
                 eraserPreview.hidden = true;
-                if (pinchOnEraser) eraserButton.click();
-                else start(smooth, 'camera');
+                if (onEraser) eraserButton.click();
+                else {
+                  start(points[0], 'camera');
+                  for (const point of points.slice(1)) add(point);
+                }
                 pinching = true;
               }
             } else {
-              pinchSince = null;
+              pinchCandidate = null;
             }
             cursor.hidden = !eraserPreview.hidden;
             positionCursor(cursor, smooth);
@@ -408,7 +417,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
     endPinch();
     gestures?.reset();
     armed = false;
-    pinchSince = null;
+    pinchCandidate = null;
     smooth = null;
     smoother.reset();
     inputStatus.textContent = 'Pointer ready';
@@ -451,7 +460,7 @@ export function createDrawing(onChange, {onCameraState, canGesture, onGesture} =
     finish();
     pointerId = null;
     pinching = armed = false;
-    pinchSince = null;
+    pinchCandidate = null;
     gapSince = null;
     pending = [];
     gestures?.reset();
