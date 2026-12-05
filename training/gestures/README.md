@@ -1,28 +1,36 @@
-# Hand gesture classification
+# Hand gesture classifier comparison
 
-The browser uses a five-class multilayer perceptron with 51,637 parameters. MediaPipe tracks 21 hand landmarks. AirDraft resamples 720 ms of landmark motion to 24 frames and predicts Snap, Clear, Expand, Exit Preview, or No Action. The deployed Python checkpoint is in [checkpoints/mlp.pt](checkpoints/mlp.pt). The [browser weights](../../dist/assets/gesture-model.json) contain the same checkpoint. Exit uses a confidence threshold of 0.72 in the expanded preview.
+This benchmark compares a freshly trained MLP, temporal CNN, and GRU on the same 131 clips. The three models use the same landmark features, training procedure, fixed split, and replay thresholds.
 
-## Capture training clips
+| Split | Clips | Share |
+|---|---:|---:|
+| Training | 90 | 68.7% |
+| Validation | 19 | 14.5% |
+| Test | 22 | 16.8% |
 
-Run the app from the repository root and open [the collector](http://localhost:8000/gestures.html).
+| Model | Test window accuracy | Macro F1 | Clean clips | Clips with an invalid trigger |
+|---|---:|---:|---:|---:|
+| MLP | 63/64 (98.4%) | 0.9758 | 10/22 | 3/22 |
+| Temporal CNN | 64/64 (100.0%) | 1.0000 | 10/22 | 11/22 |
+| GRU | 63/64 (98.4%) | 0.9798 | 13/22 | 8/22 |
+
+The GRU had the most clean clips and recognized 4 of 6 Snap clips on time. The MLP had the fewest clips with an invalid trigger. All three left the 7 No Action test clips quiet in both the drawing workspace and the expanded preview replay.
+
+[Comparison graph (PDF)](gesture-model-comparison.pdf) · [Training curves](training-curves.png) · [Metrics](metrics.json) · [Per-clip replay results](test-clip-results.csv)
+
+## Method
+
+Each model sees a 720 ms landmark window resampled to 24 frames. Training uses the same finish windows, No Action examples, mirrored inputs, class-weighted cross-entropy, AdamW learning rate of 0.001, and 45 epochs. The checkpoint is selected by mean clean replay rate across classes on the validation set. Ties favor fewer invalid triggers, then higher window macro F1 and lower validation loss.
+
+Window accuracy evaluates the marked finish window for each command and up to seven windows for each No Action clip. A full command clip is clean when exactly one correct trigger fires from 120 ms before to 250 ms after the marked finish. No Action clips must produce no triggers. The comparison replays the model and command timing in Python using the same confidence thresholds for each model. It measures performance on recorded clips, with No Action windows originating from seven clips and sessions represented across the split. Results describe this split and seed.
+
+## Reproduce
+
+Extract this folder into `training/gestures/` next to the existing trainer and data. From `training/gestures/`, run:
 
 ```sh
-python -m http.server 8000 --directory dist
+python -m pip install -r requirements.txt
+python -m comparison.benchmark data/prior data/new-snap.json --out comparison-rerun
 ```
 
-Choose a class and record one gesture per clip. Mark **Gesture finish** at the end of the movement and keep your hand visible for about half a second afterward. For No Action, capture regular drawing pinches, preview zoom and orbit, and incomplete gestures. Use a consistent anonymous participant code across sessions. The collector exports landmarks and timestamps. It does not export webcam video or audio.
-
-## Train and compare
-
-Install the dependencies and pass your gesture JSON files directly or put them in one folder.
-
-```sh
-python -m pip install -r training/gestures/requirements.txt
-python training/gestures/train.py gesture-data --out gesture-results
-```
-
-By default, training holds out entire participants and targets a 70% training, 15% validation, and 15% test split. Use `--group-by session` for a single-person test across three or more sessions, or `--group-by id` for a preliminary split of clips from one session. Each split needs examples of every class. The trainer saves weights, training curves, and the held-out window and command-replay metrics.
-
-[train_replay.py](train_replay.py) compares how different window sampling and checkpoint selection affect continuous replay. [compare_architectures.py](compare_architectures.py) compares the MLP with a temporal CNN and GRU using the same clips. [finetune_exit.py](finetune_exit.py) fine-tunes a previous MLP checkpoint while keeping its validation and test clips separate.
-
-Copy a model exported as `gesture-model.json` into `dist/assets/` to try it in a local copy of the app.
+The run saves three PyTorch checkpoints, the clip assignments, metrics, and plots. The new MLP is a from-scratch benchmark checkpoint. The deployed MLP is the separate Snap fine-tune in `training/gestures/checkpoints/mlp.pt`.

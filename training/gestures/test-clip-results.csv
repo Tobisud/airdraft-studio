@@ -1,0 +1,67 @@
+clip_id,actual,model,clean,outcome,events
+ec114728-4a22-41e1-9c36-90c1631ef993,snap,MLP,0,missed,[]
+ec114728-4a22-41e1-9c36-90c1631ef993,snap,Temporal CNN,0,missed,[]
+ec114728-4a22-41e1-9c36-90c1631ef993,snap,GRU,0,missed,[]
+efce3790-6d26-4ff0-af78-12bbb6077307,snap,MLP,0,missed,[]
+efce3790-6d26-4ff0-af78-12bbb6077307,snap,Temporal CNN,0,false_trigger,"[{""label"":""snap"",""time_ms"":3311.7999996185245,""offset_ms"":-150.0,""score"":0.9139420390129089,""result"":""early""}]"
+efce3790-6d26-4ff0-af78-12bbb6077307,snap,GRU,1,clean,"[{""label"":""snap"",""time_ms"":3378.3999996185303,""offset_ms"":-83.39999999999418,""score"":0.9461219906806946,""result"":""on_time""}]"
+73612e91-d5f0-444b-9de5-04948eb396a3,clear,MLP,1,clean,"[{""label"":""clear"",""time_ms"":3520.2000000000116,""offset_ms"":0.0,""score"":0.9554798007011414,""result"":""on_time""}]"
+73612e91-d5f0-444b-9de5-04948eb396a3,clear,Temporal CNN,0,false_trigger,"[{""label"":""clear"",""time_ms"":3351.7999999999884,""offset_ms"":-168.40000000002328,""score"":0.9837856292724609,""result"":""early""}]"
+73612e91-d5f0-444b-9de5-04948eb396a3,clear,GRU,0,false_trigger,"[{""label"":""clear"",""time_ms"":3351.7999999999884,""offset_ms"":-168.40000000002328,""score"":0.9775822758674622,""result"":""early""}]"
+a85da65e-18cb-4187-93e2-ae59280875e6,clear,MLP,0,missed,[]
+a85da65e-18cb-4187-93e2-ae59280875e6,clear,Temporal CNN,0,false_trigger,"[{""label"":""clear"",""time_ms"":3432.9000000000233,""offset_ms"":-200.09999999997672,""score"":0.9856793284416199,""result"":""early""}]"
+a85da65e-18cb-4187-93e2-ae59280875e6,clear,GRU,0,false_trigger,"[{""label"":""clear"",""time_ms"":3432.9000000000233,""offset_ms"":-200.09999999997672,""score"":0.9700767993927002,""result"":""early""}]"
+e00e9272-859e-498a-b8d3-e44f4261cecd,background,MLP,1,clean,[]
+e00e9272-859e-498a-b8d3-e44f4261cecd,background,Temporal CNN,1,clean,[]
+e00e9272-859e-498a-b8d3-e44f4261cecd,background,GRU,1,clean,[]
+2303732f-d3de-4380-b8a6-23cf6fcf59b3,background,MLP,1,clean,[]
+2303732f-d3de-4380-b8a6-23cf6fcf59b3,background,Temporal CNN,1,clean,[]
+2303732f-d3de-4380-b8a6-23cf6fcf59b3,background,GRU,1,clean,[]
+b1044c30-fe06-4530-9452-7cc6502f9b08,background,MLP,1,clean,[]
+b1044c30-fe06-4530-9452-7cc6502f9b08,background,Temporal CNN,1,clean,[]
+b1044c30-fe06-4530-9452-7cc6502f9b08,background,GRU,1,clean,[]
+ced089e2-d018-4f7e-a7b8-2bb68f2bb9fd,background,MLP,1,clean,[]
+ced089e2-d018-4f7e-a7b8-2bb68f2bb9fd,background,Temporal CNN,1,clean,[]
+ced089e2-d018-4f7e-a7b8-2bb68f2bb9fd,background,GRU,1,clean,[]
+f56c55b7-5139-4a6f-ad9c-3d30b7dfc5a4,background,MLP,1,clean,[]
+f56c55b7-5139-4a6f-ad9c-3d30b7dfc5a4,background,Temporal CNN,1,clean,[]
+f56c55b7-5139-4a6f-ad9c-3d30b7dfc5a4,background,GRU,1,clean,[]
+63ef8b46-7a16-4bc5-9977-a3e663b8408d,exit_preview,MLP,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3168.500001144421,""offset_ms"":-300.0999999999767,""score"":0.7390469908714294,""result"":""early""}]"
+63ef8b46-7a16-4bc5-9977-a3e663b8408d,exit_preview,Temporal CNN,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3068.500001144421,""offset_ms"":-400.0999999999767,""score"":0.9563405513763428,""result"":""early""}]"
+63ef8b46-7a16-4bc5-9977-a3e663b8408d,exit_preview,GRU,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3118.6000011443975,""offset_ms"":-350.0,""score"":0.9396308660507202,""result"":""early""}]"
+23812556-3cda-4816-a18d-b54a8e8f149e,exit_preview,MLP,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3558.3000007629453,""offset_ms"":-683.1000000000058,""score"":0.8071631193161011,""result"":""early""}]"
+23812556-3cda-4816-a18d-b54a8e8f149e,exit_preview,Temporal CNN,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3674.8000007629453,""offset_ms"":-566.6000000000058,""score"":0.9634599685668945,""result"":""early""}]"
+23812556-3cda-4816-a18d-b54a8e8f149e,exit_preview,GRU,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3623.900000762951,""offset_ms"":-617.5,""score"":0.890598714351654,""result"":""early""}]"
+cda6df8d-99d0-42fd-941b-2f2570ca5722,expand,MLP,0,missed,[]
+cda6df8d-99d0-42fd-941b-2f2570ca5722,expand,Temporal CNN,0,false_trigger,"[{""label"":""expand"",""time_ms"":3556.7000003814683,""offset_ms"":-550.0,""score"":0.9717344045639038,""result"":""early""}]"
+cda6df8d-99d0-42fd-941b-2f2570ca5722,expand,GRU,0,false_trigger,"[{""label"":""expand"",""time_ms"":3556.7000003814683,""offset_ms"":-550.0,""score"":0.9802149534225464,""result"":""early""}]"
+4f2475ea-23ca-4ba4-8973-d8322a2ac0b0,expand,MLP,0,missed,[]
+4f2475ea-23ca-4ba4-8973-d8322a2ac0b0,expand,Temporal CNN,0,false_trigger,"[{""label"":""expand"",""time_ms"":882.1000011444121,""offset_ms"":-2833.399999999994,""score"":0.8953837752342224,""result"":""early""},{""label"":""expand"",""time_ms"":3715.5000011444063,""offset_ms"":0.0,""score"":0.9497910737991333,""result"":""on_time""}]"
+4f2475ea-23ca-4ba4-8973-d8322a2ac0b0,expand,GRU,1,clean,"[{""label"":""expand"",""time_ms"":3644.0000011444063,""offset_ms"":-71.5,""score"":0.9794273376464844,""result"":""on_time""}]"
+517eaf0f-d2ac-448e-a364-fd5c52a03871,exit_preview,MLP,0,missed,[]
+517eaf0f-d2ac-448e-a364-fd5c52a03871,exit_preview,Temporal CNN,1,clean,"[{""label"":""exit_preview"",""time_ms"":3811.0,""offset_ms"":-74.0,""score"":0.9259246587753296,""result"":""on_time""}]"
+517eaf0f-d2ac-448e-a364-fd5c52a03871,exit_preview,GRU,1,clean,"[{""label"":""exit_preview"",""time_ms"":3968.2999999999884,""offset_ms"":83.29999999998836,""score"":0.9688286781311035,""result"":""on_time""}]"
+f25f6673-4a09-4228-81c1-dcb24c23f67c,exit_preview,MLP,0,missed,[]
+f25f6673-4a09-4228-81c1-dcb24c23f67c,exit_preview,Temporal CNN,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3392.100000000006,""offset_ms"":-472.29999999998836,""score"":0.9585318565368652,""result"":""early""}]"
+f25f6673-4a09-4228-81c1-dcb24c23f67c,exit_preview,GRU,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3447.899999999994,""offset_ms"":-416.5,""score"":0.9662929177284241,""result"":""early""}]"
+1c980ad2-5626-4baa-b72d-85fb19df871d,exit_preview,MLP,1,clean,"[{""label"":""exit_preview"",""time_ms"":4249.799999237061,""offset_ms"":133.3000000000029,""score"":0.7541606426239014,""result"":""on_time""}]"
+1c980ad2-5626-4baa-b72d-85fb19df871d,exit_preview,Temporal CNN,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3399.6999992370547,""offset_ms"":-716.8000000000029,""score"":0.9480421543121338,""result"":""early""}]"
+1c980ad2-5626-4baa-b72d-85fb19df871d,exit_preview,GRU,0,false_trigger,"[{""label"":""exit_preview"",""time_ms"":3499.7999992370605,""offset_ms"":-616.6999999999971,""score"":0.9410337209701538,""result"":""early""}]"
+6ed86d9b-2aa3-4a0a-87ff-c430e67098c9,background,MLP,1,clean,[]
+6ed86d9b-2aa3-4a0a-87ff-c430e67098c9,background,Temporal CNN,1,clean,[]
+6ed86d9b-2aa3-4a0a-87ff-c430e67098c9,background,GRU,1,clean,[]
+beafe962-3867-41c4-ac7a-d435226c9b5f,background,MLP,1,clean,[]
+beafe962-3867-41c4-ac7a-d435226c9b5f,background,Temporal CNN,1,clean,[]
+beafe962-3867-41c4-ac7a-d435226c9b5f,background,GRU,1,clean,[]
+d6be08f7-2c1b-4480-bcfe-82bbb13f25e3,snap,MLP,1,clean,"[{""label"":""snap"",""time_ms"":3080.2000003814464,""offset_ms"":83.29999999998836,""score"":0.8773242831230164,""result"":""on_time""}]"
+d6be08f7-2c1b-4480-bcfe-82bbb13f25e3,snap,Temporal CNN,1,clean,"[{""label"":""snap"",""time_ms"":3080.2000003814464,""offset_ms"":83.29999999998836,""score"":0.9582657814025879,""result"":""on_time""}]"
+d6be08f7-2c1b-4480-bcfe-82bbb13f25e3,snap,GRU,1,clean,"[{""label"":""snap"",""time_ms"":3163.6000003814697,""offset_ms"":166.70000000001164,""score"":0.9657579064369202,""result"":""on_time""}]"
+84b6f8f3-219d-49a4-84e1-6c8f776bdcbd,snap,MLP,0,missed,[]
+84b6f8f3-219d-49a4-84e1-6c8f776bdcbd,snap,Temporal CNN,0,false_trigger,"[{""label"":""snap"",""time_ms"":2929.7999988555675,""offset_ms"":-233.30000000004657,""score"":0.9272840023040771,""result"":""early""}]"
+84b6f8f3-219d-49a4-84e1-6c8f776bdcbd,snap,GRU,1,clean,"[{""label"":""snap"",""time_ms"":3129.7999988555675,""offset_ms"":-33.300000000046566,""score"":0.9540001153945923,""result"":""on_time""}]"
+a44d6bca-f54c-4c37-9b22-0f4a071f9bfc,snap,MLP,0,false_trigger,"[{""label"":""snap"",""time_ms"":2940.500000381493,""offset_ms"":-166.59999999997672,""score"":0.8698986768722534,""result"":""early""}]"
+a44d6bca-f54c-4c37-9b22-0f4a071f9bfc,snap,Temporal CNN,1,clean,"[{""label"":""snap"",""time_ms"":3073.800000381423,""offset_ms"":-33.300000000046566,""score"":0.9314414262771606,""result"":""on_time""}]"
+a44d6bca-f54c-4c37-9b22-0f4a071f9bfc,snap,GRU,1,clean,"[{""label"":""snap"",""time_ms"":3073.800000381423,""offset_ms"":-33.300000000046566,""score"":0.9356498718261719,""result"":""on_time""}]"
+8802faf0-9152-4826-9c43-226997fc2af9,snap,MLP,0,missed,[]
+8802faf0-9152-4826-9c43-226997fc2af9,snap,Temporal CNN,0,false_trigger,"[{""label"":""snap"",""time_ms"":3174.4000000000233,""offset_ms"":-333.29999999993015,""score"":0.9267205595970154,""result"":""early""}]"
+8802faf0-9152-4826-9c43-226997fc2af9,snap,GRU,0,false_trigger,"[{""label"":""snap"",""time_ms"":3274.3000000000466,""offset_ms"":-233.39999999990687,""score"":0.9326232671737671,""result"":""early""}]"

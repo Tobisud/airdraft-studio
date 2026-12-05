@@ -1,0 +1,44 @@
+% Insert in the Experiments section of an IEEEtran paper.
+% Add \usepackage{booktabs} to the preamble.
+\subsection{Eight-Class Sketch Classification}
+
+We evaluated the Small CNN, HOG with a linear SVM, and MobileNetV3-Small
+on the same 251-sketch dataset. The fixed split contained 140 training
+sketches (55.8\%), 36 validation sketches (14.3\%), and 75 test
+sketches (29.9\%). For sailboat, we trained on 12 mouse sketches,
+validated on three mouse sketches, and held out five camera sketches
+from the same participant and session.
+
+The Small CNN trained from scratch on $64 \times 64$ grayscale
+rasters with affine augmentation and class-weighted cross-entropy.
+AdamW used a learning rate of 0.001, and the checkpoint was selected
+at epoch 37 of 52 by validation loss. The SVM used histogram of
+oriented gradients features from the same rasters and class-balanced
+weights. MobileNetV3-Small used a frozen ImageNet feature extractor
+and a 4,616-parameter linear head. We resized the rasters to
+$224 \times 224$, repeated them across three channels, and applied
+ImageNet normalization. The head used AdamW with a learning rate
+of 0.003, and its best checkpoint came from epoch 98 of 100.
+
+\begin{table}[t]
+\caption{Results on the Shared Eight-Class Test Set}
+\label{tab:airdraft-eight-class}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & Accuracy & Macro F1 & Sailboats \\
+\midrule
+Small CNN & 92.0\% & 0.9181 & 5/5 \\
+HOG + linear SVM & 93.3\% & 0.9382 & 5/5 \\
+MobileNetV3-Small & 96.0\% & 0.9563 & 5/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MobileNet had the highest accuracy, with 72 correct predictions
+compared with 70 for the SVM and 69 for the Small CNN. All three
+recognized the five held-out sailboats. MobileNet also classified
+one house as a sailboat. The small, single-participant sailboat
+test set limits conclusions about performance across drawers.
