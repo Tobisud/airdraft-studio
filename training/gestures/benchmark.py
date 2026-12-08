@@ -1,9 +1,11 @@
-"""Train and evaluate three models on the same AirDraft gesture clips."""
+"""Compare the deployed Snap MLP with two models trained from scratch."""
 import argparse
 from collections import Counter
 import csv
+import hashlib
 import json
 from pathlib import Path
+from shutil import copyfile
 
 import torch
 from torch import nn
@@ -17,8 +19,9 @@ from train_replay import completion_windows, fit, prepare_replays, replay, write
 from .plot_results import make_plots
 
 
+SNAP_MLP = "Snap-fine-tuned MLP"
 ARCHITECTURES = (
-    ("MLP", GestureMLP, "mlp.pt"),
+    (SNAP_MLP, GestureMLP, "mlp.pt"),
     ("Temporal CNN", TemporalCNN, "temporal-cnn.pt"),
     ("GRU", GestureGRU, "gru.pt"),
 )
@@ -28,6 +31,17 @@ LEARNING_RATE = .001
 
 def exit_threshold(clip):
     return PREVIEW_EXIT_THRESHOLD
+
+
+def load_snap_mlp(path, reference):
+    metadata = json.loads(Path(__file__).with_name("mlp-training.json").read_text(encoding="utf-8"))
+    split_ids = {role: info["sample_ids"] for role, info in reference["splits"].items()}
+    if metadata["labels"] != reference["labels"] or metadata["splits"] != split_ids:
+        raise ValueError("The supplied split does not match the deployed MLP's Snap fine-tuning split.")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != metadata["checkpoint_sha256"]:
+        raise ValueError("Use the deployed Snap-fine-tuned MLP checkpoint.")
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    return checkpoint, metadata
 
 
 def write_clip_report(out, replays, reports):
@@ -55,6 +69,7 @@ def benchmark(args):
     torch.set_num_threads(2)
     reference = json.loads(args.split.read_text(encoding="utf-8"))
     labels = reference["labels"]
+    snap_mlp, snap_metadata = load_snap_mlp(args.mlp_checkpoint, reference)
     splits = same_split(resolve_dataset_paths(args.datasets), reference)
     for group in splits:
         if {clip.label for clip in group} != set(labels):
@@ -71,39 +86,46 @@ def benchmark(args):
     args.out.mkdir(parents=True, exist_ok=True)
 
     for name, architecture, filename in ARCHITECTURES:
-        print(f"Training {name} on {len(train)} clips", flush=True)
-        choices, history = fit(
-            train_data, validation_data, validation_replays, labels, args.epochs, args.seed,
-            learning_rate=LEARNING_RATE, eligibility=workspace_gate, model_factory=architecture,
-            exit_threshold=exit_threshold,
-        )
-        choice = choices["replay"]
+        if name == SNAP_MLP:
+            print("Evaluating the deployed Snap-fine-tuned MLP", flush=True)
+            state, epoch = snap_mlp["state_dict"], snap_mlp["epoch"]
+            history = snap_metadata["history"]
+            training = snap_metadata["training"]
+            copyfile(args.mlp_checkpoint, args.out / filename)
+        else:
+            print(f"Training {name} on {len(train)} clips", flush=True)
+            choices, history = fit(
+                train_data, validation_data, validation_replays, labels, args.epochs, args.seed,
+                learning_rate=LEARNING_RATE, eligibility=workspace_gate, model_factory=architecture,
+                exit_threshold=exit_threshold,
+            )
+            state, epoch = choices["replay"]["state"], choices["replay"]["epoch"]
+            training = {"method": "From scratch", "epochs": args.epochs,
+                        "learning_rate": LEARNING_RATE, "seed": args.seed}
+            torch.save({"model_type": name, "state_dict": state, "labels": labels,
+                        "epoch": epoch}, args.out / filename)
         model = architecture(len(labels))
-        model.load_state_dict(choice["state"])
+        model.load_state_dict(state)
         model.eval()
         test_windows = evaluate(model, test_data, labels, nn.CrossEntropyLoss())
         test_replay = replay(model, test_replays, labels, workspace_gate, exit_threshold)
         preview_background = replay(model, test_background, labels, preview_gate, exit_threshold)
         reports[name] = {
             "checkpoint": filename,
-            "checkpoint_epoch": choice["epoch"],
+            "checkpoint_epoch": epoch,
+            "training": training,
             "parameters": count_parameters(model),
             "test_windows": test_windows,
             "test_replay": test_replay,
             "test_preview_no_action": preview_background["by_label"]["background"],
         }
         histories[name] = history
-        torch.save({"model_type": name, "state_dict": model.state_dict(), "labels": labels,
-                    "epoch": choice["epoch"]}, args.out / filename)
         clean = sum(row["clean"] for row in test_replay["by_label"].values())
-        print(f"{name} · epoch {choice['epoch']} · window accuracy {test_windows['accuracy']:.1%}"
+        print(f"{name} · epoch {epoch} · window accuracy {test_windows['accuracy']:.1%}"
               f" · macro F1 {test_windows['macro_f1']:.4f} · clean replay {clean}/{len(test)}", flush=True)
 
     report = {
         "labels": labels,
-        "seed": args.seed,
-        "epochs": args.epochs,
-        "learning_rate": LEARNING_RATE,
         "window_ms": WINDOW_MS,
         "frames_per_window": FRAME_COUNT,
         "evaluation_windows": len(test_data[1]),
@@ -124,8 +146,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("datasets", nargs="+", help="Gesture JSON files or folders containing them.")
     parser.add_argument("--split", type=Path, default=Path("comparison/split.json"))
+    parser.add_argument("--mlp-checkpoint", type=Path, default=Path("comparison/mlp.pt"),
+                        help="The deployed Snap-fine-tuned MLP checkpoint.")
     parser.add_argument("--out", type=Path, default=Path("comparison-rerun"))
-    parser.add_argument("--epochs", type=int, default=45)
+    parser.add_argument("--epochs", type=int, default=45, help="Training epochs for the temporal CNN and GRU.")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     if args.epochs < 1:

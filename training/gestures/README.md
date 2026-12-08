@@ -1,6 +1,6 @@
 # Hand gesture classifier comparison
 
-This benchmark compares a freshly trained MLP, temporal CNN, and GRU on the same 131 clips. The three models use the same landmark features, training procedure, fixed split, and replay thresholds.
+This benchmark compares the deployed Snap-fine-tuned MLP with a temporal CNN and GRU trained from scratch. All three are evaluated on the same held-out clips using the same landmark features and replay thresholds.
 
 | Split | Clips | Share |
 |---|---:|---:|
@@ -10,27 +10,35 @@ This benchmark compares a freshly trained MLP, temporal CNN, and GRU on the same
 
 | Model | Test window accuracy | Macro F1 | Clean clips | Clips with an invalid trigger |
 |---|---:|---:|---:|---:|
-| MLP | 63/64 (98.4%) | 0.9758 | 10/22 | 3/22 |
+| Snap-fine-tuned MLP | 59/64 (92.2%) | 0.9226 | 13/22 | 8/22 |
 | Temporal CNN | 64/64 (100.0%) | 1.0000 | 10/22 | 11/22 |
 | GRU | 63/64 (98.4%) | 0.9798 | 13/22 | 8/22 |
 
-The GRU had the most clean clips and recognized 4 of 6 Snap clips on time. The MLP had the fewest clips with an invalid trigger. All three left the 7 No Action test clips quiet in both the drawing workspace and the expanded preview replay.
+| Gesture | Snap-fine-tuned MLP | Temporal CNN | GRU |
+|---|---:|---:|---:|
+| Snap | 3/6 | 2/6 | 4/6 |
+| Clear | 1/2 | 0/2 | 0/2 |
+| Expand | 1/2 | 0/2 | 1/2 |
+| Exit Preview | 1/5 | 1/5 | 1/5 |
+| No Action | 7/7 | 7/7 | 7/7 |
+
+The Snap-fine-tuned MLP and GRU tied on clean full-clip replay. The temporal CNN achieved the highest window accuracy. All three left the seven No Action clips quiet in both the drawing workspace and expanded preview replay.
 
 [Comparison graph (PDF)](gesture-model-comparison.pdf) · [Training curves](training-curves.png) · [Metrics](metrics.json) · [Per-clip replay results](test-clip-results.csv)
 
 ## Method
 
-Each model sees a 720 ms landmark window resampled to 24 frames. Training uses the same finish windows, No Action examples, mirrored inputs, class-weighted cross-entropy, AdamW learning rate of 0.001, and 45 epochs. The checkpoint is selected by mean clean replay rate across classes on the validation set. Ties favor fewer invalid triggers, then higher window macro F1 and lower validation loss.
+The included MLP is the deployed checkpoint from fold 1 of the Snap fine-tuning study. That run started with the pre-Snap MLP, trained its final layer, and selected epoch 6 using the validation clips. The temporal CNN and GRU were trained from scratch for 45 epochs. Their checkpoints were selected using the mean clean replay rate across validation classes, with invalid trigger count, window macro F1, and loss used to break ties. The [learning curves](training-curves.png) show the original MLP fine-tuning history and the two from-scratch runs.
 
-Window accuracy evaluates the marked finish window for each command and up to seven windows for each No Action clip. A full command clip is clean when exactly one correct trigger fires from 120 ms before to 250 ms after the marked finish. No Action clips must produce no triggers. The comparison replays the model and command timing in Python using the same confidence thresholds for each model. It measures performance on recorded clips, with No Action windows originating from seven clips and sessions represented across the split. Results describe this split and seed.
+Each model receives a 720 ms window resampled to 24 frames. Window accuracy evaluates one window ending at the marked finish for each command clip and up to seven windows from each No Action clip. A command clip is clean when exactly one correct shortcut fires from 120 ms before to 250 ms after the marked finish. A No Action clip is clean when no shortcut fires. An invalid trigger can be early, late, a duplicate, or the wrong command. Results describe this fixed test split. Some recording sessions contribute to multiple splits.
 
 ## Reproduce
 
-Extract this folder into `training/gestures/` next to the existing trainer and data. From `training/gestures/`, run:
+For a ZIP download, extract it into `training/gestures/` so the Python modules sit alongside `comparison/`. Place the gesture recordings in `training/gestures/data/`. Run the commands from `training/gestures/`.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m comparison.benchmark data/prior data/new-snap.json --out comparison-rerun
 ```
 
-The run saves three PyTorch checkpoints, the clip assignments, metrics, and plots. The new MLP is a from-scratch benchmark checkpoint. The deployed MLP is the separate Snap fine-tune in `training/gestures/checkpoints/mlp.pt`.
+The script loads the deployed checkpoint from `comparison/mlp.pt` and its original training history from `comparison/mlp-training.json`. It retrains the temporal CNN and GRU and evaluates all three checkpoints on the split in `comparison/split.json`.

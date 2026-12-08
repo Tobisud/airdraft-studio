@@ -51,7 +51,7 @@ def make_plots(report, out):
     palette = LinearSegmentedColormap.from_list("clean_rates", ["#F2F5F8", "#D4E4EC", "#9FC9CB"])
     matrix.imshow(clean / np.array(support)[:, None], vmin=0, vmax=1, cmap=palette,
                   aspect="auto", interpolation="nearest")
-    matrix.set(xticks=range(len(models)), xticklabels=("MLP", "Temporal CNN", "GRU"),
+    matrix.set(xticks=range(len(models)), xticklabels=("Snap-fine-tuned\nMLP", "Temporal CNN", "GRU"),
                yticks=range(len(ORDER)), yticklabels=DISPLAY)
     matrix.tick_params(axis="both", length=0, pad=8)
     for row, n in enumerate(support):
@@ -69,7 +69,8 @@ def make_plots(report, out):
     fig.savefig(out / "gesture-model-comparison.png", dpi=280)
     plt.close(fig)
 
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), layout="constrained")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4.2), layout="constrained")
+    fig.suptitle("Snap fine-tuning and from-scratch training", weight="semibold")
     for (name, history), color in zip(report["training_history"].items(), MODELS):
         epochs = [row["epoch"] for row in history]
         for split, style in (("train", "-"), ("validation", "--")):
