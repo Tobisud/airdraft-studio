@@ -34,7 +34,7 @@ Each model receives a 720 ms window resampled to 24 frames. Window accuracy eval
 
 ## Reproduce
 
-Extract the ZIP into `training/gestures` next to the existing trainer and data. From that folder, run:
+For a ZIP download, extract it into `training/gestures/` so the Python modules sit alongside `comparison/`. Place the gesture recordings in `training/gestures/data/`. Run the commands from `training/gestures/`.
 
 ```sh
 python -m pip install -r requirements.txt
