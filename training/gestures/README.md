@@ -1,13 +1,16 @@
-# Hand gesture classifier comparison
+# Hand gesture classification
 
+<<<<<<< HEAD
 This benchmark compares the deployed Snap-fine-tuned MLP with a temporal CNN and GRU trained from scratch. All three are evaluated on the same held-out clips using the same landmark features and replay thresholds.
+=======
+AirDraft Studio recognizes Snap, Clear, Expand Preview, Exit Preview, and No Action from webcam hand landmarks.
+>>>>>>> e86ed47cc853b2e01e9e626714dc81d025cb1801
 
-| Split | Clips | Share |
-|---|---:|---:|
-| Training | 90 | 68.7% |
-| Validation | 19 | 14.5% |
-| Test | 22 | 16.8% |
+- [Gesture data](data/) contains the 131 landmark recordings. The four original session exports are in [data/prior](data/prior/) and the 20 additional Snap clips are in [data/new-snap.json](data/new-snap.json). [data/prior-split.json](data/prior-split.json) records the original split.
+- [Model comparison](comparison/README.md) compares the deployed Snap-fine-tuned MLP with the temporal CNN and GRU on the same 22 held-out clips. It includes checkpoints, a fixed split, metrics, per-clip results, and the training curves.
+- The separate five-fold Snap fine-tuning study is documented by its [replay graph](snap-replay-comparison.png) and [per-clip events](snap-replay-events.csv).
 
+<<<<<<< HEAD
 | Model | Test window accuracy | Macro F1 | Clean clips | Clips with an invalid trigger |
 |---|---:|---:|---:|---:|
 | Snap-fine-tuned MLP | 59/64 (92.2%) | 0.9226 | 13/22 | 8/22 |
@@ -42,3 +45,26 @@ python -m comparison.benchmark data/prior data/new-snap.json --out comparison-re
 ```
 
 The script loads the deployed checkpoint from `comparison/mlp.pt` and its original training history from `comparison/mlp-training.json`. It retrains the temporal CNN and GRU and evaluates all three checkpoints on the split in `comparison/split.json`.
+=======
+Run the benchmark from `training/gestures/`. The five Python modules and `requirements.txt` belong beside `comparison/` and `data/`.
+
+```text
+training/gestures/
+  compare_architectures.py
+  model.py
+  temporal_models.py
+  train.py
+  train_replay.py
+  requirements.txt
+  comparison/
+    benchmark.py
+  data/
+```
+
+From `training/gestures/`, install the dependencies and run:
+
+~~~sh
+python -m pip install -r requirements.txt
+python -m comparison.benchmark data/prior data/new-snap.json --out comparison-rerun
+~~~
+>>>>>>> e86ed47cc853b2e01e9e626714dc81d025cb1801
